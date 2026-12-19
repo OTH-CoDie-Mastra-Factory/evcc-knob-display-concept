@@ -56,7 +56,7 @@ void ui_init(void)
     lv_label_set_text(offline_label, "offline");
     lv_obj_set_style_text_color(offline_label, lv_color_hex(0xff6060), 0);
     lv_obj_align(offline_label, LV_ALIGN_TOP_MID, 0, 40);
-    lv_obj_add_flag(offline_label, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(offline_label, true);
 
     detail_scr = round_screen();
     lv_obj_t *t = lv_label_create(detail_scr);
@@ -83,6 +83,5 @@ const char *proto_state_name(int i)
 
 void proto_set_state(int state)
 {
-    if (state == 1) lv_obj_remove_flag(offline_label, LV_OBJ_FLAG_HIDDEN);
-    else lv_obj_add_flag(offline_label, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(offline_label, state != 1);
 }
