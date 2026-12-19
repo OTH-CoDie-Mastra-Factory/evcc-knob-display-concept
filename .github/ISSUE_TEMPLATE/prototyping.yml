@@ -1,0 +1,44 @@
+name: Prototyping request
+description: A UI question to explore with a click prototype (Factory board prototype-and-spec)
+labels: ["prototyping"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The Factory agent reads this, then interviews you about the gaps before it builds anything.
+        Short answers are fine; "don't know yet" is a good answer too.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What should the software solve? What is hard or annoying today?
+    validations:
+      required: true
+  - type: textarea
+    id: users
+    attributes:
+      label: Users and situation
+      description: Who uses it, where, how often, with what attention (glance from a distance, hands busy, …)?
+  - type: input
+    id: framework
+    attributes:
+      label: UI framework and target device
+      value: "LVGL 9, round 240×240 display, rotary knob with push button"
+    validations:
+      required: true
+  - type: textarea
+    id: must
+    attributes:
+      label: Must have
+  - type: textarea
+    id: out
+    attributes:
+      label: Out of scope
+  - type: input
+    id: production
+    attributes:
+      label: Production repo
+      description: Where the approved spec goes for development.
+      value: "OTH-CoDie-Mastra-Factory/evcc-knob-display"
+    validations:
+      required: true

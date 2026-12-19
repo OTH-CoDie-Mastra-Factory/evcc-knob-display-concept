@@ -1,0 +1,87 @@
+# When a spec PR is merged, every NEW specs/<n>-<slug>.md on main becomes an issue "Spec: <title>"
+# (label spec-ready) in this repo. Markus then takes it over to the production repo
+# (Transfer issue, or a new issue that links it). Uses only this repo's GITHUB_TOKEN.
+name: Spec issue
+
+on:
+  push:
+    branches: [main]
+    paths: ["specs/*.md"]
+  workflow_dispatch:
+    inputs:
+      spec:
+        description: "Spec file to (re)create the issue for, e.g. specs/12-status-screen.md"
+        required: true
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  spec-issue:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const fs = require('fs');
+            const { owner, repo } = context.repo;
+            const sha = context.sha;
+
+            let files = [];
+            if (context.eventName === 'workflow_dispatch') {
+              files = [context.payload.inputs.spec];
+            } else {
+              const before = context.payload.before;
+              if (/^0+$/.test(before)) {
+                files = fs.readdirSync('specs').filter(f => f.endsWith('.md')).map(f => `specs/${f}`);
+              } else {
+                const cmp = await github.rest.repos.compareCommits({ owner, repo, base: before, head: sha });
+                files = cmp.data.files.filter(f => f.status === 'added' && /^specs\/[^/]+\.md$/.test(f.filename)).map(f => f.filename);
+              }
+            }
+            if (!files.length) { core.info('No new spec files.'); return; }
+
+            const label = 'spec-ready';
+            try { await github.rest.issues.getLabel({ owner, repo, name: label }); }
+            catch { await github.rest.issues.createLabel({ owner, repo, name: label, color: '2f6f4f', description: 'Approved spec, ready to take over to the production repo' }); }
+
+            const pagesBase = `https://${owner.toLowerCase()}.github.io/${repo}`;
+            for (const file of files) {
+              const text = fs.readFileSync(file, 'utf8');
+              const heading = (text.match(/^#\s+(.+)$/m) || [, file])[1].trim();
+              const title = `Spec: ${heading}`;
+              const issueNo = (file.match(/^specs\/(\d+)-/) || [])[1];
+              const production = (text.match(/^\**Production repo:?\**:?\s*`?([\w.-]+\/[\w.-]+)`?/mi) || [])[1];
+
+              const existing = await github.paginate(github.rest.issues.listForRepo, { owner, repo, labels: label, state: 'all', per_page: 100 });
+              if (existing.some(i => i.title === title)) { core.info(`Issue "${title}" exists, skipping.`); continue; }
+
+              // Relative image and file links -> absolute links at this commit, so they work after a transfer.
+              const dir = file.substring(0, file.lastIndexOf('/'));
+              const abs = (p) => /^(https?:|#|mailto:)/.test(p) ? p
+                : `https://github.com/${owner}/${repo}/blob/${sha}/${require('path').posix.normalize(dir + '/' + p)}`;
+              const raw = (p) => /^(https?:)/.test(p) ? p
+                : `https://raw.githubusercontent.com/${owner}/${repo}/${sha}/${require('path').posix.normalize(dir + '/' + p)}`;
+              let body = text
+                .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, alt, p) => `![${alt}](${raw(p)})`)
+                .replace(/(^|[^!])\[([^\]]+)\]\(([^)\s]+)\)/g, (m, pre, t, p) => `${pre}[${t}](${abs(p)})`);
+
+              const header = [
+                `> **Approved spec** from the concept repo: [\`${file}\`](https://github.com/${owner}/${repo}/blob/${sha}/${file})` +
+                  (issueNo ? ` · prototyping issue #${issueNo} · [prototype](${pagesBase}/prototypes/${issueNo}/)` : ''),
+                `> **To take over:** transfer this issue to ${production ? '`' + production + '`' : 'the production repo'} (⋯ → Transfer issue),`,
+                `> or open a new issue there that links this one. Add the spec as \`docs/specs/\` in the production repo with the change that implements it.`,
+                '', '---', ''
+              ].join('\n');
+              body = header + body;
+              if (body.length > 64000) body = body.slice(0, 63000) + `\n\n… (truncated, see the full spec: https://github.com/${owner}/${repo}/blob/${sha}/${file})`;
+
+              const created = await github.rest.issues.create({ owner, repo, title, body, labels: [label] });
+              core.info(`Created #${created.data.number}: ${title}`);
+              if (issueNo) {
+                await github.rest.issues.createComment({ owner, repo, issue_number: Number(issueNo),
+                  body: `Spec approved and merged. Spec issue: #${created.data.number}. Take it over to the production repo to start development.` });
+              }
+            }

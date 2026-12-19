@@ -1,0 +1,127 @@
+# Builds every prototype (prototypes/<n>/) from main and from all factory/* branches and publishes
+# them on GitHub Pages: https://<owner>.github.io/<repo>/prototypes/<n>/
+# A factory/* branch wins over main for the same folder (it is the newer iteration).
+# Pushes to factory/* only dispatch this workflow on main, because Pages deploys from main only.
+name: Prototypes on Pages
+
+on:
+  push:
+    branches: [main, "factory/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  EMSDK_VERSION: "7.0.5"
+  LVGL_TAG: "v9.6.1"
+
+jobs:
+  dispatch:
+    if: github.ref != 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: mymindstorm/setup-emsdk@v16
+        with:
+          version: ${{ env.EMSDK_VERSION }}
+          actions-cache-folder: emsdk-cache
+
+      - name: Get LVGL ${{ env.LVGL_TAG }}
+        run: git clone --quiet --depth 1 --branch "$LVGL_TAG" https://github.com/lvgl/lvgl.git "$RUNNER_TEMP/lvgl"
+
+      - name: Build all prototypes
+        run: |
+          set -euo pipefail
+          site="$RUNNER_TEMP/site"; mkdir -p "$site/prototypes"
+          refs="main $(git for-each-ref --format='%(refname:strip=3)' 'refs/remotes/origin/factory/' | tr '\n' ' ')"
+          : > "$RUNNER_TEMP/built.tsv"
+          for ref in $refs; do
+            dir="$RUNNER_TEMP/src/$(echo "$ref" | tr '/' '_')"
+            git worktree add --quiet --detach "$dir" "origin/$ref" 2>/dev/null || git worktree add --quiet --detach "$dir" "$ref"
+            for p in "$dir"/prototypes/*/; do
+              name="$(basename "$p")"
+              [ "$name" = "_shell" ] && continue
+              [ -f "$p/CMakeLists.txt" ] || continue
+              echo "::group::$ref / $name"
+              if emcmake cmake -S "$p" -B "$RUNNER_TEMP/build/$ref/$name" -DLVGL_DIR="$RUNNER_TEMP/lvgl" -DCMAKE_BUILD_TYPE=Release \
+                 && cmake --build "$RUNNER_TEMP/build/$ref/$name" -j "$(nproc)"; then
+                mkdir -p "$site/prototypes/$name"
+                cp "$RUNNER_TEMP/build/$ref/$name/index.html" "$site/prototypes/$name/index.html"
+                title="$(sed -n 's/^set(PROTO_TITLE "\(.*\)")/\1/p' "$p/CMakeLists.txt")"
+                version="$(sed -n 's/^set(PROTO_VERSION "\(.*\)")/\1/p' "$p/CMakeLists.txt")"
+                grep -v "^$name	" "$RUNNER_TEMP/built.tsv" > "$RUNNER_TEMP/built.tmp" || true
+                printf '%s\t%s\t%s\t%s\n' "$name" "$version" "$title" "$ref" >> "$RUNNER_TEMP/built.tmp"
+                mv "$RUNNER_TEMP/built.tmp" "$RUNNER_TEMP/built.tsv"
+              else
+                echo "::error::Prototype $name on $ref does not build"
+                failed=1
+              fi
+              echo "::endgroup::"
+            done
+          done
+          echo "failed=${failed:-0}" >> "$GITHUB_ENV"
+
+      - name: Index page
+        run: |
+          set -euo pipefail
+          site="$RUNNER_TEMP/site"
+          repo_url="https://github.com/$GITHUB_REPOSITORY"
+          {
+            cat <<HTML
+          <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>Prototypes</title><style>
+          :root{--bg:#f4f4f2;--fg:#1d1d1b;--muted:#6b6b66;--line:#d8d8d2;--accent:#2f6f4f}
+          @media (prefers-color-scheme: dark){:root{--bg:#161615;--fg:#ececea;--muted:#9b9b95;--line:#3a3a37;--accent:#6fbf94}}
+          body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+          main{max-width:760px;margin:0 auto;padding:24px 16px}a{color:var(--accent)}
+          table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+          .m{color:var(--muted);font-size:13px}</style></head><body><main>
+          <h1>Prototypes</h1>
+          <p>Concept documentation: <a href="$repo_url#readme">README</a> · <a href="$repo_url/blob/main/JOURNAL.md">Journal</a> ·
+          <a href="$repo_url/blob/main/DECISIONS.md">Decisions</a> · <a href="$repo_url/tree/main/specs">Specs</a></p>
+          <table><tr><th>Prototype</th><th>Version</th><th class="m">Built from</th></tr>
+          HTML
+            sort -t "$(printf '\t')" -k1,1 "$RUNNER_TEMP/built.tsv" | while IFS="$(printf '\t')" read -r name version title ref; do
+              printf '<tr><td><a href="prototypes/%s/">%s</a> <span class="m">(%s)</span></td><td>%s</td><td class="m">%s</td></tr>\n' "$name" "$title" "$name" "$version" "$ref"
+            done
+            printf '</table><p class="m">Built %s from %s.</p></main></body></html>\n' "$(date -u '+%Y-%m-%d %H:%M UTC')" "$GITHUB_SHA"
+          } > "$site/index.html"
+          touch "$site/.nojekyll"
+
+      # A prototype that does not build is reported as an error annotation but does not stop
+      # the others from being published (the agent's own build gate catches it first).
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
