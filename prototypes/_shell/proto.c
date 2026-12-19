@@ -1,5 +1,6 @@
 /* Browser HAL for all prototypes: SDL window at the device size, mouse, mouse wheel (= rotary
  * encoder) and keyboard in one default group, Emscripten main loop, and the hooks the page uses. */
+#include <SDL2/SDL.h>
 #include <emscripten.h>
 #include <stdio.h>
 #include "proto.h"
@@ -31,6 +32,10 @@ EMSCRIPTEN_KEEPALIVE const char *proto_info(void)
 int main(void)
 {
     lv_init();
+
+    /* By default SDL takes every key on the page, so nobody could type in the feedback box.
+     * Listen on the canvas only. Must be set before the window is created. */
+    SDL_SetHint(SDL_HINT_EMSCRIPTEN_KEYBOARD_ELEMENT, "#canvas");
 
     lv_display_t *disp = lv_sdl_window_create(PROTO_WIDTH, PROTO_HEIGHT);
     (void)disp;
