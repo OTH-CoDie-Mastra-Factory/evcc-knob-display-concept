@@ -11,8 +11,16 @@ approved specs.
 
 ## Current concept
 
-*No concept round yet.* The first prototyping issue fills this section: the problem, who uses the display and
-how, the screens, and links to the latest prototype and spec. The agent keeps it current after every round.
+A knob (and, on one device, touch) remote for one evcc loadpoint, following the UI concept of
+[andig/evcc-knob](https://github.com/andig/evcc-knob), for two Elecrow displays: the 1.28" 240×240 round
+knob-only display and the 2.1" 480×480 round knob+touch display ([issue #1](https://github.com/OTH-CoDie-Mastra-Factory/evcc-knob-display-concept/issues/1)).
+
+- **Screens:** Home (SoC ring + limit marker, mode, charge power), mode picker (Off / Smart / Smart 1× /
+  Smart ∞ / Fast), SoC limit editor, energy flow (solar / battery / grid / car), charging plan (departure,
+  target, charging window, grid price).
+- **Prototype:** not built yet.
+- **Spec:** not written yet.
+- **Open decisions:** [D-001](DECISIONS.md) (LVGL vs. LovyanGFX for the real firmware).
 
 ## How the concept is made
 
