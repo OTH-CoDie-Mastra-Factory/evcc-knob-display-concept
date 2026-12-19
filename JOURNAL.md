@@ -18,6 +18,20 @@ Entry format:
 
 ---
 
+## 2026-12-19 · #1 UI Prototype for a knob display to control an ev chargepoint which is managed by cvcc · Round 1: Prototype v1
+- What happened: built two LVGL click prototypes from the Round 0 brief, sharing one `ui_app.c` — Home,
+  mode picker, SoC limit editor, energy flow and plan screens, across the 5 mock states (Charging,
+  Connected-not-charging, Not-connected, evcc-error, SoC-unknown).
+- Prototype: `prototypes/1` (1.28", 240×240, knob-only) and `prototypes/1-touch` (2.1", 480×480,
+  knob + touch), v1. Published at https://oth-codie-mastra-factory.github.io/evcc-knob-display-concept/prototypes/1/
+  and `/prototypes/1-touch/` a few minutes after push.
+- Changes: see `prototypes/1/CHANGES.md` and `prototypes/1-touch/CHANGES.md`.
+- Design choices (flagged for Test, see CHANGES.md): split the Home-screen short-press gesture by
+  duration (quick tap = page cycle, ~1s hold = limit editor) to resolve an ambiguity in the brief; read
+  the page cycle as a forward ring (Home → Energy flow → Plan → Home) rather than "always back to Home".
+- Screenshots: none this round — no headless-browser tool was available in this build session; verified
+  by code review and a local HTTP smoke test of both builds instead.
+
 ## 2026-12-19 · #1 UI Prototype for a knob display to control an ev chargepoint which is managed by cvcc · Round 0: Brief
 - What happened: interviewed Markus on scope, screens, input and ring semantics for the 1.28" (knob-only) and
   2.1" (knob+touch) devices; posted the [context brief](https://github.com/OTH-CoDie-Mastra-Factory/evcc-knob-display-concept/issues/1#issuecomment-7868174428); approved.
