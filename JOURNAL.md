@@ -18,6 +18,20 @@ Entry format:
 
 ---
 
+## 2026-12-19 · #1 UI Prototype for a knob display to control an ev chargepoint which is managed by cvcc · Round 2: Feedback
+- Feedback received: "[energy] no too cluttered! Goes for both designs! ... Needs to be identical! An use
+  real fake values not f Kw" (https://github.com/OTH-CoDie-Mastra-Factory/evcc-knob-display-concept/issues/1#issuecomment-7869535683)
+- Changes:
+  - "f Kw" → fixed a formatting bug: LVGL's builtin lightweight sprintf doesn't support `%f`, so every
+    `%.1f kW` label (Home's charge-power label, the 4 Energy-flow legend rows) rendered a literal "f"
+    instead of the number. Replaced with a hand-rolled one-decimal formatter.
+  - "too cluttered, needs to be identical [to andig/evcc-knob]" → redesigned Energy flow for both
+    prototypes: dropped the 4-segment colored ring + 4-row legend, replaced with a single green/grey
+    self-sufficiency ring, a large "X.X kW solar" headline, plain Grid / Home / Car / Battery rows, and a
+    "Battery NN%" caption, matching the reference screen's layout and reusing the existing power fields.
+- Prototype: `prototypes/1` and `prototypes/1-touch`, v2. See `prototypes/1/CHANGES.md` and
+  `prototypes/1-touch/CHANGES.md` for details.
+
 ## 2026-12-19 · #1 UI Prototype for a knob display to control an ev chargepoint which is managed by cvcc · Round 1: Prototype v1
 - What happened: built two LVGL click prototypes from the Round 0 brief, sharing one `ui_app.c` — Home,
   mode picker, SoC limit editor, energy flow and plan screens, across the 5 mock states (Charging,

@@ -13,3 +13,10 @@ First click prototype for issue #1, sharing `ui_app.c` with [prototypes/1](../1/
   for the knob's Home gesture; forward-cycle reading of the page order).
 - **Not verified in a real browser this round:** same limitation as prototypes/1 — no headless-browser
   tool available; checked by code review and a local HTTP smoke test only, no screenshots.
+
+## v2 (2026-12-19)
+Same [fix and redesign](../1/CHANGES.md) as prototypes/1 v2: fixed the "f kW" formatting bug and
+simplified Energy flow to match andig/evcc-knob's layout (self-sufficiency ring, "X.X kW solar"
+headline, Grid / Home / Car / Battery rows, Battery % caption). Shared `ui_app.c`, so the touch
+additions (ring/chip taps, page dots) are unaffected.
+

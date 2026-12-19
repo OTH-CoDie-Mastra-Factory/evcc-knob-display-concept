@@ -22,6 +22,17 @@
 
 #define SZ PROTO_WIDTH /* both targets are square */
 
+/* LVGL's builtin sprintf (LV_STDLIB_BUILTIN) has no %f support, so format
+ * one-decimal kW values by hand instead of using lv_label_set_text_fmt("%.1f"). */
+static void fmt_kw(char *buf, size_t n, float kw, bool force_sign)
+{
+    bool neg = kw < 0.0f;
+    float av = neg ? -kw : kw;
+    int tenths = (int)(av * 10.0f + 0.5f);
+    const char *sign = neg ? "-" : (force_sign ? "+" : "");
+    snprintf(buf, n, "%s%d.%d", sign, tenths / 10, tenths % 10);
+}
+
 /* ---------------------------------------------------------------------- */
 /* Mock data model, one static snapshot per simulated product state.      */
 /* ---------------------------------------------------------------------- */
@@ -35,7 +46,6 @@ typedef struct {
     int phases;     /* active phase count, 0-3 */
     float car_kw, home_kw, pv_kw, grid_kw, batt_kw; /* batt_kw > 0 = discharging */
     int batt_soc;
-    float self_solar_kw, batt_discharge_kw, grid_import_kw, solar_export_kw; /* energy-flow ring */
     const char *departure, *window;
     int target_pct, target_kwh;
     bool has_plan;
@@ -56,34 +66,29 @@ static void load_scenario(int idx)
         S.connected = true; S.charging = true; S.soc_known = true;
         S.soc = 62; S.limit_pct = 80; S.mode = 1; S.target_pct = 80;
         S.car_kw = 7.4f; S.home_kw = 0.6f; S.pv_kw = 3.2f; S.grid_kw = 4.6f; S.batt_kw = -0.4f; S.batt_soc = 54;
-        S.self_solar_kw = 3.2f; S.batt_discharge_kw = 0.0f; S.grid_import_kw = 4.6f; S.solar_export_kw = 0.0f;
         S.window = "02:00-05:30"; S.has_plan = true;
         break;
     case 1: /* Connected, not charging */
         S.connected = true; S.charging = false; S.soc_known = true;
         S.soc = 55; S.limit_pct = 80; S.mode = 1; S.target_pct = 80;
         S.home_kw = 1.3f; S.pv_kw = 0.4f; S.grid_kw = 0.9f; S.batt_kw = 0.0f; S.batt_soc = 48;
-        S.self_solar_kw = 0.4f; S.grid_import_kw = 0.9f;
         S.window = "02:00-05:30"; S.has_plan = true;
         break;
     case 2: /* Not connected */
         S.connected = false; S.charging = false; S.soc_known = false; S.mode = 0;
         S.home_kw = 1.3f; S.pv_kw = 1.1f; S.grid_kw = 0.2f; S.batt_kw = 0.0f; S.batt_soc = 48;
-        S.self_solar_kw = 0.9f; S.grid_import_kw = 0.2f; S.solar_export_kw = 0.2f;
         S.has_plan = false;
         break;
     case 3: /* evcc unreachable / error */
         S.connected = true; S.charging = false; S.error = true; S.soc_known = true;
         S.soc = 55; S.limit_pct = 80; S.mode = 1; S.target_pct = 80;
         S.home_kw = 1.3f; S.pv_kw = 0.4f; S.grid_kw = 0.9f; S.batt_soc = 48;
-        S.self_solar_kw = 0.4f; S.grid_import_kw = 0.9f;
         S.window = "02:00-05:30"; S.has_plan = true;
         break;
     case 4: /* SoC unknown */
         S.connected = true; S.charging = true; S.soc_known = false; S.mode = 3; S.target_kwh = 40;
         S.limit_kwh = 40;
         S.car_kw = 3.7f; S.home_kw = 0.6f; S.pv_kw = 2.0f; S.grid_kw = 1.9f; S.batt_kw = -0.3f; S.batt_soc = 60;
-        S.self_solar_kw = 2.0f; S.grid_import_kw = 1.9f;
         S.window = "02:00-05:30"; S.has_plan = true;
         break;
     }
@@ -276,13 +281,17 @@ static void refresh_home(void)
     } else if (!S.soc_known) {
         lv_label_set_text(home_center_lbl, "SoC?");
         lv_label_set_text_fmt(home_sub_lbl, "limit %d kWh", S.limit_kwh);
-        if (S.charging) lv_label_set_text_fmt(home_power_lbl, "+%.1f kW", (double)S.car_kw);
+        if (S.charging) {
+            char kw[16]; fmt_kw(kw, sizeof kw, S.car_kw, true);
+            lv_label_set_text_fmt(home_power_lbl, "%s kW", kw);
+        }
         else lv_label_set_text(home_power_lbl, "");
     } else {
         lv_label_set_text_fmt(home_center_lbl, "%d%%", S.soc);
         if (S.charging) {
             lv_label_set_text_fmt(home_sub_lbl, "charging - limit %d%%", S.limit_pct);
-            lv_label_set_text_fmt(home_power_lbl, "+%.1f kW", (double)S.car_kw);
+            char kw[16]; fmt_kw(kw, sizeof kw, S.car_kw, true);
+            lv_label_set_text_fmt(home_power_lbl, "%s kW", kw);
         } else {
             lv_label_set_text_fmt(home_sub_lbl, "connected - limit %d%%", S.limit_pct);
             lv_label_set_text(home_power_lbl,
@@ -617,47 +626,53 @@ static void enter_limit(void)
 /* ---------------------------------------------------------------------- */
 
 static lv_obj_t *energy_hotspot, *energy_ring_layer;
+static lv_obj_t *energy_headline_lbl, *energy_caption_lbl;
 static lv_obj_t *energy_rows[4];
 
-static lv_obj_t *build_legend_row(lv_obj_t *parent, uint32_t color)
+static lv_obj_t *build_flow_row(lv_obj_t *parent, const char *name)
 {
     lv_obj_t *row = lv_obj_create(parent);
     lv_obj_remove_style_all(row);
     lv_obj_set_size(row, SZ * 3 / 5, SZ / 11);
     lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_t *dot = lv_obj_create(row);
-    lv_obj_set_size(dot, SZ / 22, SZ / 22);
-    lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
-    lv_obj_set_style_bg_color(dot, lv_color_hex(color), 0);
-    lv_obj_set_style_border_width(dot, 0, 0);
+    lv_obj_set_flex_align(row, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_t *lbl = lv_label_create(row);
     lv_obj_set_style_text_font(lbl, &lv_font_montserrat_12, 0);
-    lv_obj_set_style_pad_left(lbl, 6, 0);
-    return lbl;
+    lv_obj_set_style_text_color(lbl, lv_color_hex(0x9aa5ae), 0);
+    lv_label_set_text(lbl, name);
+    lv_obj_t *val = lv_label_create(row);
+    lv_obj_set_style_text_font(val, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_color(val, lv_color_hex(0xffffff), 0);
+    return val;
 }
 
 static void refresh_energy(void)
 {
     lv_obj_clean(energy_ring_layer);
     ring_segment(energy_ring_layer, 0.0f, 1.0f, RING_WIDTH, 0x24303a, LV_OPA_COVER);
-    float total = S.self_solar_kw + S.batt_discharge_kw + S.grid_import_kw + S.solar_export_kw;
-    if (total > 0.01f) {
-        float a = 0.0f;
-        float segs[4] = { S.self_solar_kw, S.batt_discharge_kw, S.grid_import_kw, S.solar_export_kw };
-        uint32_t colors[4] = { 0x35c46a, 0x1f8a4c, 0x7a828a, 0xf5c242 };
-        for (int i = 0; i < 4; i++) {
-            float frac = segs[i] / total;
-            if (frac > 0.003f) {
-                ring_segment(energy_ring_layer, a, a + frac, RING_WIDTH, colors[i], LV_OPA_COVER);
-                a += frac;
-            }
-        }
+    float demand = S.home_kw + S.car_kw;
+    float self_suff = demand > 0.01f ? S.pv_kw / demand : 0.0f;
+    if (self_suff > 1.0f) self_suff = 1.0f;
+    if (self_suff > 0.003f) ring_segment(energy_ring_layer, 0.0f, self_suff, RING_WIDTH, 0x35c46a, LV_OPA_COVER);
+
+    char kw[16];
+    fmt_kw(kw, sizeof kw, S.pv_kw, false);
+    lv_label_set_text_fmt(energy_headline_lbl, "%s kW solar", kw);
+
+    fmt_kw(kw, sizeof kw, S.grid_kw, false);
+    lv_label_set_text_fmt(energy_rows[0], "%s kW", kw);
+    fmt_kw(kw, sizeof kw, S.home_kw, false);
+    lv_label_set_text_fmt(energy_rows[1], "%s kW", kw);
+    if (S.connected) {
+        fmt_kw(kw, sizeof kw, S.car_kw, false);
+        lv_label_set_text_fmt(energy_rows[2], "%s kW", kw);
+    } else {
+        lv_label_set_text(energy_rows[2], "--");
     }
-    lv_label_set_text_fmt(energy_rows[0], "solar self-use  %.1f kW", (double)S.self_solar_kw);
-    lv_label_set_text_fmt(energy_rows[1], "battery discharge  %.1f kW", (double)S.batt_discharge_kw);
-    lv_label_set_text_fmt(energy_rows[2], "grid import  %.1f kW", (double)S.grid_import_kw);
-    lv_label_set_text_fmt(energy_rows[3], "solar export  %.1f kW", (double)S.solar_export_kw);
+    fmt_kw(kw, sizeof kw, -S.batt_kw, true); /* stored: negative = charging; show + = discharging */
+    lv_label_set_text_fmt(energy_rows[3], "%s kW", kw);
+
+    lv_label_set_text_fmt(energy_caption_lbl, "Battery %d%%", S.batt_soc);
 #if PROTO_TOUCH
     page_dots_set_active(page_dots_row, SCR_ENERGY);
 #endif
@@ -676,20 +691,24 @@ static lv_obj_t *build_energy(void)
     lv_obj_set_size(energy_ring_layer, SZ, SZ);
     lv_obj_center(energy_ring_layer);
 
-    lv_obj_t *title = lv_label_create(s);
-    lv_label_set_text(title, "Energy flow");
-    lv_obj_set_style_text_font(title, &lv_font_montserrat_14, 0);
-    lv_obj_set_style_text_color(title, lv_color_hex(0x9aa5ae), 0);
-    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, SZ / 10);
+    energy_headline_lbl = lv_label_create(s);
+    lv_obj_set_style_text_font(energy_headline_lbl, &lv_font_montserrat_28, 0);
+    lv_obj_set_style_text_color(energy_headline_lbl, lv_color_hex(0x35c46a), 0);
+    lv_obj_align(energy_headline_lbl, LV_ALIGN_TOP_MID, 0, SZ * 3 / 10);
 
     lv_obj_t *col = lv_obj_create(s);
     lv_obj_remove_style_all(col);
-    lv_obj_set_size(col, SZ * 2 / 3, SZ / 2);
-    lv_obj_center(col);
+    lv_obj_set_size(col, SZ * 3 / 5, SZ * 3 / 10);
+    lv_obj_align(col, LV_ALIGN_CENTER, 0, SZ / 14);
     lv_obj_set_flex_flow(col, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_align(col, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START);
-    uint32_t colors[4] = { 0x35c46a, 0x1f8a4c, 0x7a828a, 0xf5c242 };
-    for (int i = 0; i < 4; i++) energy_rows[i] = build_legend_row(col, colors[i]);
+    lv_obj_set_flex_align(col, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER);
+    static const char *names[4] = { "Grid", "Home", "Car", "Battery" };
+    for (int i = 0; i < 4; i++) energy_rows[i] = build_flow_row(col, names[i]);
+
+    energy_caption_lbl = lv_label_create(s);
+    lv_obj_set_style_text_font(energy_caption_lbl, &lv_font_montserrat_12, 0);
+    lv_obj_set_style_text_color(energy_caption_lbl, lv_color_hex(0x9aa5ae), 0);
+    lv_obj_align(energy_caption_lbl, LV_ALIGN_BOTTOM_MID, 0, -SZ / 8);
 
 #if PROTO_TOUCH
     page_dots_row = page_dots_row ? page_dots_row : build_page_dots(s);
