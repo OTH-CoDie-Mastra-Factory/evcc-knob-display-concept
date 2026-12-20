@@ -31,3 +31,16 @@ non-overlapping mode chip, large single-headline reading, segmented hourly Plan 
   swipe gesture is needed instead.
 - **Not verified in a real browser this round:** same limitation as prototypes/1.
 
+## v4 (2026-12-20)
+Same [redesign](../1/CHANGES.md) as prototypes/1 v4: no blue anywhere (green Smart variants, green Limit
+indicator), all decorative dot rows removed (including this build's touch page-dot row), fixed the
+"polka-dot" ring bug (fewer/wider ticks), fully gated error-state Home display, loadpoint name label,
+vehicle name shown on Home and in Energy flow's Car row. Shared `ui_app.c`, so the touch-specific ring/
+mode-chip tap handlers are unaffected — only the page-dot row (now removed) and swipe-approximation note
+are touch-specific items.
+
+- **Removed:** the page-dot row that previously let touch jump directly between Home / Energy flow / Plan.
+  Touch navigation on this build now relies on tap-anywhere-advances and direct ring/mode-chip taps only;
+  a real swipe gesture (see the v3 "known approximation" note) is still an open follow-up if needed.
+- **Not verified in a real browser this round:** same limitation as prototypes/1.
+

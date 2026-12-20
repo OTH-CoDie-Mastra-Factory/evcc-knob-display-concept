@@ -40,27 +40,31 @@ Energy flow was too cluttered and labels showed a literal `f` instead of numbers
   ring-share fields.
 - Applies to both this build and `prototypes/1-touch` (shared `ui_app.c`).
 
-## v3 (2026-12-20)
-Addresses [detailed feedback on v2](https://github.com/OTH-CoDie-Mastra-Factory/evcc-knob-display-concept/issues/1#issuecomment-7884769934):
-the Home screen didn't match [andig/evcc-knob](https://github.com/andig/evcc-knob)'s design — unclear white
-arc portion, an unexplained blue dot, the mode button overlapping the ring, and a too-small power reading.
+## v4 (2026-12-20)
+Addresses [further feedback on v3](https://github.com/OTH-CoDie-Mastra-Factory/evcc-knob-display-concept/issues/1#issuecomment-7885030129):
+Energy flow still cluttered, "f Kw" still visible, three stray dots on top of Home plus a stray blue dot on the
+left, "evcc unreachable" shown at the same time as a connected/55% reading, and (via a follow-up reference image)
+an explicit "no blue, no indicators" requirement.
 
-- **Ring style matched to the reference:** rings on Home, Energy flow, and Plan now use a shared
-  dashed/segmented tick style (`draw_dash_ring()`), not solid arcs — lit ticks up to the live fraction,
-  dim ticks beyond it, square (non-rounded) ends. The stray "blue dot" bug was rounded arc end-caps left
-  over from the old solid-arc segments; end-caps are now disabled everywhere (`lv_obj_set_style_arc_rounded`
-  off) so no segment leaves a dot.
-- **Home screen redesign:**
-  - Charge limit marker is now a small hollow white dot positioned on the ring by trig (`ring_dot_marker()`),
-    replacing the old filled blue/white blob.
-  - Removed the separate small green power label; the charge-power reading (or SoC %, depending on state)
-    is now the single large 48pt headline — directly addresses "7.4 kW is too small".
-  - Mode chip shrunk to about a third of the ring's width and moved below the subtitle line instead of
-    spanning the bottom of the ring, so it no longer overlaps the circle.
-- **Plan ring** now draws 24 individual hourly segments with small gaps between them (instead of one
-  continuous arc), plus a small white "now" marker dot, matching the reference's segmented look.
-- **Energy flow ring** switched from the v2 solid two-tone arc to the same dashed-tick style as Home/Plan,
-  for visual consistency; the Grid/Home/Car/Battery rows and "X.X kW solar" headline are unchanged.
+- **No blue anywhere:** `MODE_COLORS` for the three Smart variants changed from blue (`0x3aa0ff`) to green
+  (`0x35c46a`); the Limit screen's arc indicator changed from blue to the same green. Off stays grey, Fast
+  stays orange. The reference uses only green / white / grey.
+- **Removed all decorative dot rows:** deleted the page-dot navigation row (`build_page_dots` /
+  `page_dots_set_active`, touch-only) and the phase-indicator dot row from Home entirely — neither exists in
+  the reference. Touch navigation now relies only on tap-anywhere-advances plus direct ring/mode-chip taps.
+- **Diagnosed the "polka-dot" ring bug:** with 28 ticks the stroke width was wider than each tick's arc
+  length, so lit ticks rendered as individual round blobs instead of a continuous dashed band. Reduced
+  `RING_TICKS` from 28 to 16 and tightened the gap fraction so lit ticks merge into one band (Home and Energy
+  rings; Plan keeps its own fixed 24-hour segments).
+- **Home screen rebuilt:**
+  - Added a small grey "Garage" loadpoint-name label where the dot row used to sit.
+  - Error state (`S.error`) is now fully gated: the ring shows no fill, no limit marker, and the mode chip
+    is hidden — only the dimmed ring and the "evcc unreachable" banner are shown, removing the previous
+    "connected · 55% · unreachable" contradiction.
+  - Subtitle line now includes the vehicle name (`S.vehicle`, "Model Y" in the mock scenarios, falling back
+    to "No vehicle"/"Not connected") alongside SoC/limit, instead of a generic "connected - limit 80%" string.
+- **Energy flow row labels are dynamic:** the "Car" row now shows the vehicle name ("Model Y") when a car is
+  connected, falling back to "Car" otherwise, matching Home's vehicle-name usage.
 - Applies to both this build and `prototypes/1-touch` (shared `ui_app.c`).
 - **Not verified in a real browser this round:** no headless-browser tool is available in this sandbox;
   checked via code review plus a clean rebuild (no warnings) and local HTTP smoke test only.

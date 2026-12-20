@@ -49,15 +49,16 @@ typedef struct {
     int phases;     /* active phase count, 0-3 */
     float car_kw, home_kw, pv_kw, grid_kw, batt_kw; /* batt_kw > 0 = discharging */
     int batt_soc;
-    const char *departure, *window;
+    const char *departure, *window, *vehicle; /* vehicle: NULL when no car is connected */
     int target_pct, target_kwh;
     bool has_plan;
 } app_state_t;
 
 static app_state_t S;
 
+static const char *const LOADPOINT_NAME = "Garage";
 static const char *const MODE_NAMES[5] = { "Off", "Smart", "Smart 1x", "Smart max", "Fast" };
-static const uint32_t MODE_COLORS[5] = { 0x6b7280, 0x3aa0ff, 0x3aa0ff, 0x3aa0ff, 0xff8a3a };
+static const uint32_t MODE_COLORS[5] = { 0x6b7280, 0x35c46a, 0x35c46a, 0x35c46a, 0xff8a3a };
 
 static void load_scenario(int idx)
 {
@@ -67,13 +68,13 @@ static void load_scenario(int idx)
     switch (idx) {
     case 0: /* Charging */
         S.connected = true; S.charging = true; S.soc_known = true;
-        S.soc = 62; S.limit_pct = 80; S.mode = 1; S.target_pct = 80;
+        S.soc = 62; S.limit_pct = 80; S.mode = 1; S.target_pct = 80; S.vehicle = "Model Y";
         S.car_kw = 7.4f; S.home_kw = 0.6f; S.pv_kw = 3.2f; S.grid_kw = 4.6f; S.batt_kw = -0.4f; S.batt_soc = 54;
         S.window = "02:00-05:30"; S.has_plan = true;
         break;
     case 1: /* Connected, not charging */
         S.connected = true; S.charging = false; S.soc_known = true;
-        S.soc = 55; S.limit_pct = 80; S.mode = 1; S.target_pct = 80;
+        S.soc = 55; S.limit_pct = 80; S.mode = 1; S.target_pct = 80; S.vehicle = "Model Y";
         S.home_kw = 1.3f; S.pv_kw = 0.4f; S.grid_kw = 0.9f; S.batt_kw = 0.0f; S.batt_soc = 48;
         S.window = "02:00-05:30"; S.has_plan = true;
         break;
@@ -84,13 +85,13 @@ static void load_scenario(int idx)
         break;
     case 3: /* evcc unreachable / error */
         S.connected = true; S.charging = false; S.error = true; S.soc_known = true;
-        S.soc = 55; S.limit_pct = 80; S.mode = 1; S.target_pct = 80;
+        S.soc = 55; S.limit_pct = 80; S.mode = 1; S.target_pct = 80; S.vehicle = "Model Y";
         S.home_kw = 1.3f; S.pv_kw = 0.4f; S.grid_kw = 0.9f; S.batt_soc = 48;
         S.window = "02:00-05:30"; S.has_plan = true;
         break;
     case 4: /* SoC unknown */
         S.connected = true; S.charging = true; S.soc_known = false; S.mode = 3; S.target_kwh = 40;
-        S.limit_kwh = 40;
+        S.limit_kwh = 40; S.vehicle = "Model Y";
         S.car_kw = 3.7f; S.home_kw = 0.6f; S.pv_kw = 2.0f; S.grid_kw = 1.9f; S.batt_kw = -0.3f; S.batt_soc = 60;
         S.window = "02:00-05:30"; S.has_plan = true;
         break;
@@ -186,12 +187,12 @@ static lv_obj_t *ring_segment(lv_obj_t *parent, float from_frac, float to_frac, 
 /* Reference-style segmented/dashed ring: N short ticks with gaps, lit up to
  * fill_frac in lit_color and dim beyond it in dim_color (see andig/evcc-knob's
  * Home and energy-flow rings). */
-#define RING_TICKS 28
+#define RING_TICKS 16
 
 static void draw_dash_ring(lv_obj_t *parent, float fill_frac, uint32_t lit_color, uint32_t dim_color, int width, lv_opa_t opa)
 {
     float tick = 1.0f / RING_TICKS;
-    float gap = tick * 0.22f;
+    float gap = tick * 0.12f;
     for (int i = 0; i < RING_TICKS; i++) {
         float from = i * tick + gap * 0.5f;
         float to = (i + 1) * tick - gap * 0.5f;
@@ -246,44 +247,9 @@ static lv_obj_t *full_hotspot(lv_obj_t *parent)
 }
 
 #if PROTO_TOUCH
-static lv_obj_t *page_dots_row;
-static void dot_clicked_cb(lv_event_t *e)
-{
-    int target = (int)(intptr_t)lv_event_get_user_data(e);
-    if (target == SCR_HOME) enter_home();
-    else if (target == SCR_ENERGY) enter_energy();
-    else if (target == SCR_PLAN) enter_plan();
-}
-static lv_obj_t *build_page_dots(lv_obj_t *parent)
-{
-    lv_obj_t *row = lv_obj_create(parent);
-    lv_obj_remove_style_all(row);
-    lv_obj_set_size(row, SZ, SZ / 6);
-    lv_obj_align(row, LV_ALIGN_TOP_MID, 0, SZ / 18);
-    lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(row, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_bg_opa(row, LV_OPA_TRANSP, 0);
-    static const int targets[3] = { SCR_HOME, SCR_ENERGY, SCR_PLAN };
-    for (int i = 0; i < 3; i++) {
-        lv_obj_t *d = lv_obj_create(row);
-        lv_obj_set_size(d, SZ / 22, SZ / 22);
-        lv_obj_set_style_radius(d, LV_RADIUS_CIRCLE, 0);
-        lv_obj_set_style_bg_color(d, lv_color_hex(0x55606b), 0);
-        lv_obj_set_style_border_width(d, 0, 0);
-        lv_obj_set_style_margin_hor(d, SZ / 60, 0);
-        lv_obj_set_clickable(d, true);
-        lv_obj_add_event_cb(d, dot_clicked_cb, LV_EVENT_CLICKED, (void *)(intptr_t)targets[i]);
-    }
-    return row;
-}
-static void page_dots_set_active(lv_obj_t *row, int screen)
-{
-    static const int targets[3] = { SCR_HOME, SCR_ENERGY, SCR_PLAN };
-    for (int i = 0; i < 3; i++) {
-        lv_obj_t *d = lv_obj_get_child(row, i);
-        lv_obj_set_style_bg_color(d, lv_color_hex(targets[i] == screen ? 0x3aa0ff : 0x55606b), 0);
-    }
-}
+/* No on-screen page-dot indicator (removed per feedback: reference has no
+ * dot rows at all). Touch navigation is tap-to-advance (full_hotspot) plus
+ * the direct ring/mode-chip taps below. */
 #endif
 
 /* ---------------------------------------------------------------------- */
@@ -292,12 +258,12 @@ static void page_dots_set_active(lv_obj_t *row, int screen)
 
 static lv_obj_t *home_hotspot;
 static lv_obj_t *home_ring_layer;
+static lv_obj_t *home_name_lbl;
 static lv_obj_t *home_center_lbl, *home_sub_lbl;
 static lv_obj_t *home_mode_chip, *home_mode_lbl;
 static lv_obj_t *home_err_banner;
-static lv_obj_t *home_phase_row;
 #if PROTO_TOUCH
-static lv_obj_t *home_ring_tap, *home_mode_tap;
+static lv_obj_t *home_ring_tap;
 #endif
 
 static void mode_chip_clicked_cb(lv_event_t *e) { (void)e; enter_mode(S.mode); }
@@ -306,51 +272,47 @@ static void ring_tap_cb(lv_event_t *e) { (void)e; enter_limit(); }
 static void refresh_home(void)
 {
     lv_obj_clean(home_ring_layer);
-    uint32_t lit_color = S.charging ? 0x35c46a : 0x3aa0ff;
-    if (S.soc_known && (S.connected || S.error)) {
+
+    if (S.error) {
+        /* Unreachable: don't show a ring fill, SoC, limit or mode that we don't
+         * actually know to be current - just a dim ring and the error banner. */
+        draw_dash_ring(home_ring_layer, 0.0f, 0x35c46a, 0x232a30, RING_WIDTH, LV_OPA_COVER);
+        lv_label_set_text(home_center_lbl, "--");
+        lv_label_set_text(home_sub_lbl, "");
+        lv_obj_set_hidden(home_mode_chip, true);
+        lv_obj_set_hidden(home_err_banner, false);
+        return;
+    }
+    lv_obj_set_hidden(home_err_banner, true);
+    lv_obj_set_hidden(home_mode_chip, false);
+
+    uint32_t lit_color = S.charging ? 0x35c46a : 0x2a9c54;
+    if (S.soc_known && S.connected) {
         draw_dash_ring(home_ring_layer, S.soc / 100.0f, lit_color, 0x232a30, RING_WIDTH, LV_OPA_COVER);
         ring_dot_marker(home_ring_layer, S.limit_pct / 100.0f, 0xffffff);
     } else {
         draw_dash_ring(home_ring_layer, 0.0f, lit_color, 0x232a30, RING_WIDTH, LV_OPA_COVER);
     }
 
-    lv_obj_set_style_text_opa(home_center_lbl, S.error ? LV_OPA_50 : LV_OPA_COVER, 0);
-    lv_obj_set_style_text_opa(home_sub_lbl, S.error ? LV_OPA_50 : LV_OPA_COVER, 0);
-
+    const char *vehicle = S.vehicle ? S.vehicle : "No vehicle";
     if (!S.connected) {
         lv_label_set_text(home_center_lbl, "--");
         lv_label_set_text(home_sub_lbl, "Not connected");
     } else if (S.charging) {
         char kw[16]; fmt_kw(kw, sizeof kw, S.car_kw, false);
         lv_label_set_text_fmt(home_center_lbl, "%s kW", kw);
-        if (S.soc_known) lv_label_set_text_fmt(home_sub_lbl, "%d%% - limit %d%%", S.soc, S.limit_pct);
-        else lv_label_set_text_fmt(home_sub_lbl, "limit %d kWh", S.limit_kwh);
+        if (S.soc_known) lv_label_set_text_fmt(home_sub_lbl, "%s \xc2\xb7 %d%%\nlimit %d%%", vehicle, S.soc, S.limit_pct);
+        else lv_label_set_text_fmt(home_sub_lbl, "%s\nlimit %d kWh", vehicle, S.limit_kwh);
     } else if (!S.soc_known) {
         lv_label_set_text(home_center_lbl, "--");
-        lv_label_set_text_fmt(home_sub_lbl, "connected - limit %d kWh", S.limit_kwh);
+        lv_label_set_text_fmt(home_sub_lbl, "%s\nlimit %d kWh", vehicle, S.limit_kwh);
     } else {
         lv_label_set_text_fmt(home_center_lbl, "%d%%", S.soc);
-        lv_label_set_text_fmt(home_sub_lbl, "connected - limit %d%%", S.limit_pct);
+        lv_label_set_text_fmt(home_sub_lbl, "%s\nlimit %d%%", vehicle, S.limit_pct);
     }
 
     lv_label_set_text(home_mode_lbl, MODE_NAMES[S.mode]);
     lv_obj_set_style_bg_color(home_mode_chip, lv_color_hex(MODE_COLORS[S.mode]), 0);
-
-    lv_obj_set_hidden(home_err_banner, true);
-    if (S.error) {
-        lv_obj_set_hidden(home_err_banner, false);
-    }
-
-    for (int i = 0; i < 3; i++) {
-        lv_obj_t *dot = lv_obj_get_child(home_phase_row, i);
-        bool on = S.charging && i < S.phases;
-        lv_obj_set_style_bg_color(dot, lv_color_hex(on ? 0xffd24d : 0x33383e), 0);
-    }
-    lv_obj_set_hidden(home_phase_row, !(S.connected && S.charging));
-
-#if PROTO_TOUCH
-    page_dots_set_active(page_dots_row, SCR_HOME);
-#endif
 }
 
 static lv_obj_t *build_home(void)
@@ -367,6 +329,12 @@ static lv_obj_t *build_home(void)
     lv_obj_set_size(home_ring_layer, SZ, SZ);
     lv_obj_center(home_ring_layer);
 
+    home_name_lbl = lv_label_create(s);
+    lv_label_set_text(home_name_lbl, LOADPOINT_NAME);
+    lv_obj_set_style_text_font(home_name_lbl, &lv_font_montserrat_12, 0);
+    lv_obj_set_style_text_color(home_name_lbl, lv_color_hex(0x9aa5ae), 0);
+    lv_obj_align(home_name_lbl, LV_ALIGN_TOP_MID, 0, SZ / 6);
+
     home_center_lbl = lv_label_create(s);
     lv_obj_set_style_text_font(home_center_lbl, &lv_font_montserrat_48, 0);
     lv_obj_align(home_center_lbl, LV_ALIGN_CENTER, 0, -SZ / 14);
@@ -374,40 +342,25 @@ static lv_obj_t *build_home(void)
     home_sub_lbl = lv_label_create(s);
     lv_obj_set_style_text_font(home_sub_lbl, &lv_font_montserrat_12, 0);
     lv_obj_set_style_text_color(home_sub_lbl, lv_color_hex(0xb7c0c8), 0);
+    lv_obj_set_style_text_align(home_sub_lbl, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align_to(home_sub_lbl, home_center_lbl, LV_ALIGN_OUT_BOTTOM_MID, 0, 6);
 
     home_mode_chip = lv_button_create(s);
     lv_obj_set_size(home_mode_chip, SZ * 2 / 5, SZ / 11);
-    lv_obj_align_to(home_mode_chip, home_sub_lbl, LV_ALIGN_OUT_BOTTOM_MID, 0, SZ / 22);
+    lv_obj_align_to(home_mode_chip, home_sub_lbl, LV_ALIGN_OUT_BOTTOM_MID, 0, SZ / 10);
     lv_obj_set_style_radius(home_mode_chip, LV_RADIUS_CIRCLE, 0);
     home_mode_lbl = lv_label_create(home_mode_chip);
     lv_obj_set_style_text_font(home_mode_lbl, &lv_font_montserrat_14, 0);
     lv_obj_center(home_mode_lbl);
     lv_obj_set_clickable(home_mode_chip, false); /* visual only on the knob build */
 
-    home_phase_row = lv_obj_create(s);
-    lv_obj_remove_style_all(home_phase_row);
-    lv_obj_set_size(home_phase_row, SZ / 2, SZ / 16);
-    lv_obj_align_to(home_phase_row, home_mode_chip, LV_ALIGN_OUT_BOTTOM_MID, 0, SZ / 30);
-    lv_obj_set_flex_flow(home_phase_row, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(home_phase_row, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    for (int i = 0; i < 3; i++) {
-        lv_obj_t *dot = lv_obj_create(home_phase_row);
-        lv_obj_set_size(dot, SZ / 28, SZ / 28);
-        lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
-        lv_obj_set_style_border_width(dot, 0, 0);
-        lv_obj_set_style_margin_hor(dot, SZ / 60, 0);
-    }
-
     home_err_banner = lv_label_create(s);
     lv_label_set_text(home_err_banner, "evcc unreachable");
     lv_obj_set_style_text_font(home_err_banner, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(home_err_banner, lv_color_hex(0xff5a5a), 0);
-    lv_obj_align(home_err_banner, LV_ALIGN_TOP_MID, 0, SZ / 6);
+    lv_obj_align(home_err_banner, LV_ALIGN_CENTER, 0, SZ / 5);
 
 #if PROTO_TOUCH
-    page_dots_row = build_page_dots(s);
-
     home_ring_tap = lv_obj_create(s);
     lv_obj_remove_style_all(home_ring_tap);
     lv_obj_set_size(home_ring_tap, SZ - 2 * RING_MARGIN, SZ - 2 * RING_MARGIN);
@@ -621,7 +574,7 @@ static lv_obj_t *build_limit(void)
     lv_obj_set_style_arc_width(limit_arc, RING_WIDTH, LV_PART_MAIN);
     lv_obj_set_style_arc_color(limit_arc, lv_color_hex(0x24303a), LV_PART_MAIN);
     lv_obj_set_style_arc_width(limit_arc, RING_WIDTH, LV_PART_INDICATOR);
-    lv_obj_set_style_arc_color(limit_arc, lv_color_hex(0x3aa0ff), LV_PART_INDICATOR);
+    lv_obj_set_style_arc_color(limit_arc, lv_color_hex(0x35c46a), LV_PART_INDICATOR);
     lv_obj_set_style_arc_opa(limit_arc, LV_OPA_TRANSP, LV_PART_KNOB);
 
     limit_value_lbl = lv_label_create(s);
@@ -657,8 +610,9 @@ static void enter_limit(void)
 static lv_obj_t *energy_hotspot, *energy_ring_layer;
 static lv_obj_t *energy_headline_lbl, *energy_caption_lbl;
 static lv_obj_t *energy_rows[4];
+static lv_obj_t *energy_row_names[4];
 
-static lv_obj_t *build_flow_row(lv_obj_t *parent, const char *name)
+static lv_obj_t *build_flow_row(lv_obj_t *parent, const char *name, lv_obj_t **name_lbl_out)
 {
     lv_obj_t *row = lv_obj_create(parent);
     lv_obj_remove_style_all(row);
@@ -669,6 +623,7 @@ static lv_obj_t *build_flow_row(lv_obj_t *parent, const char *name)
     lv_obj_set_style_text_font(lbl, &lv_font_montserrat_12, 0);
     lv_obj_set_style_text_color(lbl, lv_color_hex(0x9aa5ae), 0);
     lv_label_set_text(lbl, name);
+    if (name_lbl_out) *name_lbl_out = lbl;
     lv_obj_t *val = lv_label_create(row);
     lv_obj_set_style_text_font(val, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(val, lv_color_hex(0xffffff), 0);
@@ -692,18 +647,17 @@ static void refresh_energy(void)
     fmt_kw(kw, sizeof kw, S.home_kw, false);
     lv_label_set_text_fmt(energy_rows[1], "%s kW", kw);
     if (S.connected) {
+        lv_label_set_text(energy_row_names[2], S.vehicle ? S.vehicle : "Car");
         fmt_kw(kw, sizeof kw, S.car_kw, false);
         lv_label_set_text_fmt(energy_rows[2], "%s kW", kw);
     } else {
+        lv_label_set_text(energy_row_names[2], "Car");
         lv_label_set_text(energy_rows[2], "--");
     }
     fmt_kw(kw, sizeof kw, -S.batt_kw, true); /* stored: negative = charging; show + = discharging */
     lv_label_set_text_fmt(energy_rows[3], "%s kW", kw);
 
     lv_label_set_text_fmt(energy_caption_lbl, "Battery %d%%", S.batt_soc);
-#if PROTO_TOUCH
-    page_dots_set_active(page_dots_row, SCR_ENERGY);
-#endif
 }
 
 static lv_obj_t *build_energy(void)
@@ -731,16 +685,13 @@ static lv_obj_t *build_energy(void)
     lv_obj_set_flex_flow(col, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(col, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER);
     static const char *names[4] = { "Grid", "Home", "Car", "Battery" };
-    for (int i = 0; i < 4; i++) energy_rows[i] = build_flow_row(col, names[i]);
+    for (int i = 0; i < 4; i++) energy_rows[i] = build_flow_row(col, names[i], &energy_row_names[i]);
 
     energy_caption_lbl = lv_label_create(s);
     lv_obj_set_style_text_font(energy_caption_lbl, &lv_font_montserrat_12, 0);
     lv_obj_set_style_text_color(energy_caption_lbl, lv_color_hex(0x9aa5ae), 0);
     lv_obj_align(energy_caption_lbl, LV_ALIGN_BOTTOM_MID, 0, -SZ / 8);
 
-#if PROTO_TOUCH
-    page_dots_row = page_dots_row ? page_dots_row : build_page_dots(s);
-#endif
     return s;
 }
 
@@ -791,9 +742,6 @@ static void refresh_plan(void)
     }
     lv_obj_set_style_text_opa(plan_title_lbl, S.error ? LV_OPA_50 : LV_OPA_COVER, 0);
     lv_obj_set_style_text_opa(plan_target_lbl, S.error ? LV_OPA_50 : LV_OPA_COVER, 0);
-#if PROTO_TOUCH
-    page_dots_set_active(page_dots_row, SCR_PLAN);
-#endif
 }
 
 static lv_obj_t *build_plan(void)
@@ -823,9 +771,6 @@ static lv_obj_t *build_plan(void)
     lv_obj_set_style_text_color(plan_window_lbl, lv_color_hex(0x9aa5ae), 0);
     lv_obj_align_to(plan_window_lbl, plan_target_lbl, LV_ALIGN_OUT_BOTTOM_MID, 0, 6);
 
-#if PROTO_TOUCH
-    page_dots_row = page_dots_row ? page_dots_row : build_page_dots(s);
-#endif
     return s;
 }
 

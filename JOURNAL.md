@@ -18,6 +18,35 @@ Entry format:
 
 ---
 
+## 2026-12-20 · #1 UI Prototype for a knob display to control an ev chargepoint which is managed by cvcc · Round 4: Feedback
+- Feedback received: Energy flow still too cluttered on both designs, "f Kw" still visible; Home screen still
+  shows three dots on top (one blue, two grey) plus a stray blue dot on the left; "evcc unreachable" shown at
+  the same time as "55% · connected"; named screens not visibly distinct
+  (https://github.com/OTH-CoDie-Mastra-Factory/evcc-knob-display-concept/issues/1#issuecomment-7885030129) —
+  followed by a second message ("and why is this still blue? I really think you have to do better here!!!")
+  and a reference screenshot sheet with the note "no blue no indicators". Card moved Prototype → Test → back
+  to Prototype during this exchange.
+- Changes:
+  - "no blue anywhere" → `MODE_COLORS`' three Smart variants and the Limit screen's arc indicator changed
+    from blue (`0x3aa0ff`) to green (`0x35c46a`); Off stays grey, Fast stays orange.
+  - "three dots on top" / "no indicators" → removed the page-dot navigation row and the phase-indicator dot
+    row from Home entirely; touch navigation now relies on tap-anywhere-advances plus direct ring/mode-chip
+    taps only.
+  - "stray blue dot on the left" → root cause was the 28-tick dashed ring: stroke width wider than each
+    tick's arc length made lit ticks render as individual round blobs instead of a continuous band, not a
+    separate stray element. Reduced `RING_TICKS` 28→16 with a tighter gap so lit ticks merge into one band
+    (Home and Energy; Plan keeps its own 24-hour segments).
+  - "evcc unreachable + 55% + connected" contradiction → error state on Home is now fully gated: ring shows
+    no fill, no limit marker, mode chip hidden; only the dimmed ring and the error banner are shown.
+  - "f Kw still visible" → re-checked: the v2 formatter fix was already in place; no literal `%f`/`%.1f`
+    format strings remain in the file (confirmed by search). Likely a stale v1/v2 screenshot or cached page.
+  - "screens not distinct enough" / "show connected car and other info" → added a small "Garage" loadpoint
+    label to Home, and a vehicle name ("Model Y" in the mocks) to Home's subtitle and to the Energy flow
+    Car row (falls back to "Car"/"No vehicle" when nothing is connected).
+- Decisions: none new; D-001 (LVGL vs. LovyanGFX) stays open, deferred to the spec phase.
+- Prototype: https://oth-codie-mastra-factory.github.io/evcc-knob-display-concept/prototypes/1/ and
+  https://oth-codie-mastra-factory.github.io/evcc-knob-display-concept/prototypes/1-touch/ (v4)
+
 ## 2026-12-20 · #1 UI Prototype for a knob display to control an ev chargepoint which is managed by cvcc · Round 3: Feedback
 - Feedback received: "This does not make sense and does not match andig's version: What is the white
   portion of the arc? Why a blue dot on the left? Smart button is blue and overlaps the circle. 7.4 kw is
