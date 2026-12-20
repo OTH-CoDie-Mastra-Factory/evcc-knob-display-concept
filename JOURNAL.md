@@ -18,6 +18,22 @@ Entry format:
 
 ---
 
+## 2026-12-20 · #1 UI Prototype for a knob display to control an ev chargepoint which is managed by cvcc · Round 11: Spec
+- The person confirmed v10 ("perfect!!") and asked to turn the prototype into a spec, scoped only to the
+  2.1" display, considering the current firmware in `evcc-knob-display` — then, after review of that
+  firmware and the target hardware, confirmed the final device scope: the ELECROW 2.1" 480×480 and an
+  ESP32-S3 1.8" 360×360 knob display (both round, knob+capacitive touch), with the 1.28" knob-only board
+  dropped entirely (no legacy build). LVGL was confirmed over LovyanGFX. WiFi setup, the settings page and
+  OTA stay as they are; those are out of scope here.
+- Changes: wrote [specs/1-evcc-knob-remote.md](specs/1-evcc-knob-remote.md) from the v10 prototype's
+  `ui_app.c` — problem, scope, the five screens (Home, Mode, Limit, Energy flow, Plan), the Home ↔ Energy
+  flow ↔ Plan cycle and knob/touch input table, 17 acceptance criteria, and a UI-framework note on carrying
+  `ui_app.c`/`proto.c` over into the device firmware. No new screenshots: no headless-browser tool was
+  available to capture the running prototype, so the spec is transcribed from the LVGL code and says so.
+- Decisions: D-001 decided (LVGL, not LovyanGFX); D-008 (spec targets the 2.1" and 1.8" boards, drops the
+  1.28" board and its code); D-009 (WiFi setup/settings/OTA unchanged, out of scope).
+- Prototype: same v10 build as Round 10 (no UI changes this round).
+
 ## 2026-12-20 · #1 UI Prototype for a knob display to control an ev chargepoint which is managed by cvcc · Round 10: Feedback
 - Feedback received on v9: Plan screen text needed centering; Home screen needed centering and
   a fix for the "Garage" loadpoint label overlapping the limit line. Scoped explicitly to Home
