@@ -1,5 +1,10 @@
 # Changes — prototypes/1-touch (2.1", 480×480, knob + touch)
 
+## v10 (2026-12-20)
+Same fixes as [prototypes/1 v10](../1/CHANGES.md) (shared `ui_app.c`/`proto.c`): Home and Plan
+screens rebuilt as fixed-pixel, centered stacks with explicit center text alignment, fixing the
+"Garage"/limit overlap and the uncentered Plan text. Touch tap handlers are unaffected.
+
 ## v9 (2026-12-20)
 Same fixes as [prototypes/1 v9](../1/CHANGES.md) (shared `ui_app.c` and `proto.c`): Energy flow
 headline split into two width-constrained lines so it can't overlap the ring, and the row

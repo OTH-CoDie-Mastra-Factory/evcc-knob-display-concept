@@ -18,6 +18,21 @@ Entry format:
 
 ---
 
+## 2026-12-20 · #1 UI Prototype for a knob display to control an ev chargepoint which is managed by cvcc · Round 10: Feedback
+- Feedback received on v9: Plan screen text needed centering; Home screen needed centering and
+  a fix for the "Garage" loadpoint label overlapping the limit line. Scoped explicitly to Home
+  and Plan only ("the rest is great, only touch those screens!").
+- Changes: rebuilt both screens as fixed-pixel, centered stacks — the same pattern used for the
+  Energy screen in v9. Each element's height is a fixed pixel size (text is a fixed point size
+  on both displays), only the whole stack's *position* scales with `SZ` to stay centered. The
+  prior layouts chained each label below the one above with `LV_ALIGN_OUT_BOTTOM_MID`/
+  `LV_ALIGN_CENTER`, so a longer label (like "Garage") could push itself or later elements too
+  close to the ring, and the Plan stack sat visually high rather than centered. Added explicit
+  `LV_TEXT_ALIGN_CENTER` to every label on both screens.
+- Decisions: none new; D-001 (LVGL vs. LovyanGFX) still open, deferred to spec phase.
+- Prototype: [1.28" knob-only](https://oth-codie-mastra-factory.github.io/evcc-knob-display-concept/prototypes/1/) ·
+  [2.1" knob+touch](https://oth-codie-mastra-factory.github.io/evcc-knob-display-concept/prototypes/1-touch/) (v10)
+
 ## 2026-12-20 · #1 UI Prototype for a knob display to control an ev chargepoint which is managed by cvcc · Round 9: Feedback
 - Feedback received on v8: the Energy flow headline ("X.X kW Sonne") still ran into the ring
   edge, and the gaps between the four rows still looked huge.

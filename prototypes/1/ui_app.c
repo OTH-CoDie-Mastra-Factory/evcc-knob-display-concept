@@ -324,6 +324,23 @@ static void refresh_home(void)
     lv_obj_set_style_bg_color(home_mode_chip, lv_color_hex(MODE_COLORS[S.mode]), 0);
 }
 
+/* Fixed pixel heights/gaps: text is drawn at a fixed point size on both
+ * displays, so the stack's own size must be fixed pixels too (only its
+ * position scales with SZ, to stay centered - see the v9 journal entry
+ * for why mixing the two broke the Energy screen). Stacking the whole
+ * block around the screen's vertical center, instead of growing it
+ * downward from CENTER, is what keeps "Garage" (and everything below
+ * it) inside the ring's safe disk on both devices. */
+#define HOME_NAME_H   17
+#define HOME_GAP1     4
+#define HOME_CENTER_H 56
+#define HOME_GAP2     4
+#define HOME_SUB_H    34
+#define HOME_GAP3     8
+#define HOME_CHIP_H   26
+#define HOME_STACK_H  (HOME_NAME_H + HOME_GAP1 + HOME_CENTER_H + HOME_GAP2 + HOME_SUB_H + HOME_GAP3 + HOME_CHIP_H)
+#define HOME_TOP_Y    (SZ / 2 - HOME_STACK_H / 2)
+
 static lv_obj_t *build_home(void)
 {
     lv_obj_t *s = round_screen();
@@ -342,23 +359,27 @@ static lv_obj_t *build_home(void)
     lv_label_set_text_fmt(home_name_lbl, LV_SYMBOL_HOME " %s", LOADPOINT_NAME);
     lv_obj_set_style_text_font(home_name_lbl, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(home_name_lbl, lv_color_hex(0x9aa5ae), 0);
-    lv_obj_align(home_name_lbl, LV_ALIGN_TOP_MID, 0, SZ / 8);
+    lv_obj_set_style_text_align(home_name_lbl, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(home_name_lbl, LV_ALIGN_TOP_MID, 0, HOME_TOP_Y);
 
     home_center_lbl = lv_label_create(s);
     lv_obj_set_style_text_font(home_center_lbl, &lv_font_montserrat_48, 0);
-    lv_obj_align(home_center_lbl, LV_ALIGN_CENTER, 0, -SZ / 16);
+    lv_obj_set_style_text_align(home_center_lbl, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(home_center_lbl, LV_ALIGN_TOP_MID, 0, HOME_TOP_Y + HOME_NAME_H + HOME_GAP1);
 
     home_sub_lbl = lv_label_create(s);
     lv_obj_set_style_text_font(home_sub_lbl, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(home_sub_lbl, lv_color_hex(0xb7c0c8), 0);
     lv_obj_set_style_text_align(home_sub_lbl, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align_to(home_sub_lbl, home_center_lbl, LV_ALIGN_OUT_BOTTOM_MID, 0, 4);
+    lv_obj_align(home_sub_lbl, LV_ALIGN_TOP_MID, 0,
+                 HOME_TOP_Y + HOME_NAME_H + HOME_GAP1 + HOME_CENTER_H + HOME_GAP2);
 
     home_mode_chip = lv_button_create(s);
-    /* Sized/gapped to stay clear of the ring: see the Home-screen pixel check
-     * in the v8 journal entry (chip chord at this radius is ~100px). */
-    lv_obj_set_size(home_mode_chip, SZ * 2 / 5, SZ / 10);
-    lv_obj_align_to(home_mode_chip, home_sub_lbl, LV_ALIGN_OUT_BOTTOM_MID, 0, SZ / 45);
+    /* Sized to stay clear of the ring at this stack position - see the
+     * centered-stack pixel check in the v10 journal entry. */
+    lv_obj_set_size(home_mode_chip, SZ * 2 / 5, HOME_CHIP_H);
+    lv_obj_align(home_mode_chip, LV_ALIGN_TOP_MID, 0,
+                 HOME_TOP_Y + HOME_NAME_H + HOME_GAP1 + HOME_CENTER_H + HOME_GAP2 + HOME_SUB_H + HOME_GAP3);
     lv_obj_set_style_radius(home_mode_chip, LV_RADIUS_CIRCLE, 0);
     home_mode_lbl = lv_label_create(home_mode_chip);
     lv_obj_set_style_text_font(home_mode_lbl, &lv_font_montserrat_14, 0);
@@ -817,6 +838,17 @@ static void refresh_plan(void)
     lv_obj_set_style_text_opa(plan_target_lbl, S.error ? LV_OPA_50 : LV_OPA_COVER, 0);
 }
 
+/* Same fixed-pixel, centered-stack approach as Home (see HOME_STACK_H):
+ * the block's own size is fixed pixels (text is a fixed point size on
+ * both displays), only its position scales with SZ to stay centered. */
+#define PLAN_TITLE_H  24
+#define PLAN_GAP1     6
+#define PLAN_TARGET_H 34
+#define PLAN_GAP2     4
+#define PLAN_WINDOW_H 17
+#define PLAN_STACK_H  (PLAN_TITLE_H + PLAN_GAP1 + PLAN_TARGET_H + PLAN_GAP2 + PLAN_WINDOW_H)
+#define PLAN_TOP_Y    (SZ / 2 - PLAN_STACK_H / 2)
+
 static lv_obj_t *build_plan(void)
 {
     lv_obj_t *s = round_screen();
@@ -834,7 +866,8 @@ static lv_obj_t *build_plan(void)
     /* "Abfahrt HH:MM" is long; 28pt overflows the 1.28" ring's safe width,
      * so this one stays at the pre-v8 20pt (unlike the other headlines). */
     lv_obj_set_style_text_font(plan_title_lbl, &lv_font_montserrat_20, 0);
-    lv_obj_align(plan_title_lbl, LV_ALIGN_CENTER, 0, -SZ / 14);
+    lv_obj_set_style_text_align(plan_title_lbl, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(plan_title_lbl, LV_ALIGN_TOP_MID, 0, PLAN_TOP_Y);
 
     plan_target_lbl = lv_label_create(s);
     lv_obj_set_style_text_font(plan_target_lbl, &lv_font_montserrat_14, 0);
@@ -842,12 +875,14 @@ static lv_obj_t *build_plan(void)
     lv_obj_set_width(plan_target_lbl, SZ / 2);
     lv_label_set_long_mode(plan_target_lbl, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_align(plan_target_lbl, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align_to(plan_target_lbl, plan_title_lbl, LV_ALIGN_OUT_BOTTOM_MID, 0, 6);
+    lv_obj_align(plan_target_lbl, LV_ALIGN_TOP_MID, 0, PLAN_TOP_Y + PLAN_TITLE_H + PLAN_GAP1);
 
     plan_window_lbl = lv_label_create(s);
     lv_obj_set_style_text_font(plan_window_lbl, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(plan_window_lbl, lv_color_hex(0x9aa5ae), 0);
-    lv_obj_align_to(plan_window_lbl, plan_target_lbl, LV_ALIGN_OUT_BOTTOM_MID, 0, 4);
+    lv_obj_set_style_text_align(plan_window_lbl, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(plan_window_lbl, LV_ALIGN_TOP_MID, 0,
+                 PLAN_TOP_Y + PLAN_TITLE_H + PLAN_GAP1 + PLAN_TARGET_H + PLAN_GAP2);
 
     return s;
 }

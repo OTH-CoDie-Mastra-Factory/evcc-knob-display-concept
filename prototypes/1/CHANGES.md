@@ -1,5 +1,22 @@
 # Changes — prototypes/1 (1.28", 240×240, knob-only)
 
+## v10 (2026-12-20)
+Feedback on v9: the Plan screen's text needed centering, and the Home screen needed centering
+plus a fix for the "Garage" loadpoint label overlapping the limit line. Scoped to Home and Plan
+only — the other screens were confirmed good.
+
+- **Home screen rebuilt as a fixed-pixel, centered stack** (loadpoint name → big reading →
+  vehicle/limit line → mode chip), the same pattern used for the Energy screen in v9: each
+  element's height is a fixed pixel size (text is drawn at a fixed point size regardless of
+  display), and only the whole stack's *position* scales with `SZ` to stay centered. Previously
+  the stack was built by chaining each label below the one above with `LV_ALIGN_OUT_BOTTOM_MID`,
+  so a longer "Garage" name label could push later elements — or itself — closer to the ring than
+  intended. All Home labels now also get an explicit `LV_TEXT_ALIGN_CENTER` style.
+- **Plan screen rebuilt the same way:** title → target line → window line as a fixed-pixel stack
+  centered on the screen, with `LV_TEXT_ALIGN_CENTER` added to the title and window labels (the
+  target label already had it). Previously the stack grew downward from `LV_ALIGN_CENTER` by
+  chaining labels, which left it sitting visually high/uneven rather than centered.
+
 ## v9 (2026-12-20)
 Feedback on v8: Energy flow's headline ("X.X kW Sonne") still ran into the ring, and the
 line spacing between rows still looked huge.
