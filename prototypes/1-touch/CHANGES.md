@@ -1,5 +1,10 @@
 # Changes — prototypes/1-touch (2.1", 480×480, knob + touch)
 
+## v7 (2026-12-20)
+Same fixes as [prototypes/1 v7](../1/CHANGES.md) (shared `ui_app.c` and `proto.c`): bigger fonts
+on all screens, more icons (Home house/car, Mode/Limit/Plan charge-bolt), and tighter spacing
+between labels. Touch tap handlers (ring, mode chip, carousel prev/next/confirm) are unaffected.
+
 ## v6 (2026-12-20)
 Same fixes as [prototypes/1 v6](../1/CHANGES.md) (shared `ui_app.c` and `proto.c`): not-connected/no-plan
 text overlap, Energy flow as the default/boot screen, grid/home/car/battery icons, and the full

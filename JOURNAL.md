@@ -18,6 +18,21 @@ Entry format:
 
 ---
 
+## 2026-12-20 · #1 UI Prototype for a knob display to control an ev chargepoint which is managed by cvcc · Round 7: Feedback
+- Feedback received on v6 (prototype loaded correctly, German text confirmed): "Bigger fonts and
+  icons (everywhere) less spacing."
+- Changes: bumped font sizes on Home (name/subtitle 12pt→14pt), Mode picker's selected mode
+  (28pt→48pt), Energy flow rows (name 12pt→14pt, value 14pt→20pt, caption 12pt→14pt), Plan title
+  (20pt→28pt) and window line (12pt→14pt), within the available built-in Montserrat sizes
+  (12/14/20/28/48) → added a house icon next to Home's loadpoint name, a car icon next to the
+  vehicle name, charge-bolt icons on Mode's selected label, Limit's caption, and Plan's target
+  line (Energy flow already had grid/home/car/battery icons, which now render larger with the
+  bumped row font) → tightened label-to-label gaps on Home, Limit, Plan and the Mode carousel so
+  the bigger text doesn't push elements further apart.
+- Decisions: none new; D-001 (LVGL vs. LovyanGFX) still open, deferred to spec phase.
+- Prototype: [1.28" knob-only](https://oth-codie-mastra-factory.github.io/evcc-knob-display-concept/prototypes/1/) ·
+  [2.1" knob+touch](https://oth-codie-mastra-factory.github.io/evcc-knob-display-concept/prototypes/1-touch/) (v7)
+
 ## 2026-12-20 · #1 UI Prototype for a knob display to control an ev chargepoint which is managed by cvcc · Round 6: Feedback
 - Feedback received on v5 (positive overall — "Really cool"): three remaining items — the
   "connect a car to plan charging" text overlapped the ring on the not-connected/no-plan state;

@@ -1,5 +1,21 @@
 # Changes — prototypes/1 (1.28", 240×240, knob-only)
 
+## v7 (2026-12-20)
+Feedback on v6: "Bigger fonts and icons (everywhere), less spacing."
+
+- **Bigger fonts:** Home loadpoint name and subtitle (12pt → 14pt); Mode picker's selected mode
+  (28pt → 48pt, matching Home/Limit's headline size); Energy flow row names (12pt → 14pt) and
+  values (14pt → 20pt), caption (12pt → 14pt); Plan title (20pt → 28pt) and window line (12pt →
+  14pt). Limited to the built-in Montserrat sizes available (12/14/20/28/48).
+- **More icons:** Home now shows a house icon next to the loadpoint name and a car icon next to
+  the vehicle name; Mode picker's selected mode is prefixed with a charge-bolt icon; Limit
+  screen's caption gets a charge-bolt icon; Plan's target line gets a charge-bolt icon. Energy
+  flow's existing grid/home/car/battery icons render larger with the bumped row font.
+- **Less spacing:** tightened the gaps between stacked labels (Home, Limit, Plan) and between the
+  Mode carousel's prev/next labels and the now-larger center label, so the bigger text doesn't
+  push elements further apart than necessary. Energy flow's row column grew slightly taller to
+  fit the bigger row font without crowding.
+
 ## v6 (2026-12-20)
 Feedback from live-testing v5 ("Really cool" overall, 3 new items):
 
