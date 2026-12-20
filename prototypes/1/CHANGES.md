@@ -1,5 +1,27 @@
 # Changes — prototypes/1 (1.28", 240×240, knob-only)
 
+## v6 (2026-12-20)
+Feedback from live-testing v5 ("Really cool" overall, 3 new items):
+
+- **"Not connected" / no-plan text overlapping the ring:** `plan_target_lbl` now wraps within a
+  fixed width (`SZ/2`) and is center-aligned, so the longer German fallback text stays inside the
+  safe circle instead of crossing the ring.
+- **Energy flow is now the default/boot screen** (was Home). Changed both `ui_init()` and
+  `proto_set_state()` to call `enter_energy()` first; Home is still reachable via the normal
+  Home→Energy→Plan→Home cycle, nothing else about navigation changed.
+- **Icons added:** Energy flow rows now show `LV_SYMBOL_CHARGE` (Netz/grid), `LV_SYMBOL_HOME`
+  (Zuhause/home), `LV_SYMBOL_DRIVE` (Auto/car), `LV_SYMBOL_BATTERY_FULL` (Batterie/battery) as
+  prefixes on the row labels — all four codepoints confirmed present in the built-in Montserrat
+  font glyph tables (checked against the actual compiled cmap, not just the header) to avoid
+  repeating the earlier missing-glyph-box bug.
+- **Full German translation**, matching demo.evcc.io terminology, German-only (no English
+  fallback/toggle per explicit request). Mode names: Aus/Smart/Min+Solar/Smart max/Schnell. Energy
+  rows: Netz/Zuhause/Auto/Batterie, headline "... kW Sonne". Home: "Nicht verbunden", "Kein
+  Fahrzeug", "Limit N %"/"Limit N kWh". Limit screen: "Ladelimit"/"Ladeziel". Plan screen: "Kein
+  Plan", "Auto zum Planen anschliessen", "Abfahrt", "Ziel", "Zeitfenster". Mode screen title
+  "Modus". ASCII-only spellings (e.g. "anschliessen") since the built-in fonts don't cover German
+  umlauts/ß.
+
 ## v5 (2026-12-20)
 Fixes for the round of live-testing feedback on v4 (blue dot, missing glyph, rotate-to-mode, mode
 picker redesign, font/ring overlap):

@@ -1,5 +1,12 @@
 # Changes — prototypes/1-touch (2.1", 480×480, knob + touch)
 
+## v6 (2026-12-20)
+Same fixes as [prototypes/1 v6](../1/CHANGES.md) (shared `ui_app.c` and `proto.c`): not-connected/no-plan
+text overlap, Energy flow as the default/boot screen, grid/home/car/battery icons, and the full
+German translation. Touch-specific tap handlers (ring, mode chip, carousel prev/next/confirm,
+page row) are unaffected. Open follow-up unchanged: "swipe" navigation is still tap-anywhere-advance,
+not a literal swipe gesture.
+
 ## v5 (2026-12-20)
 Same fixes as [prototypes/1 v5](../1/CHANGES.md) (shared `ui_app.c` and `proto.c`): stray blue dot on
 rings/limit handle, missing-glyph box in the Home subtitle, rotate-to-open-mode-picker, the mode

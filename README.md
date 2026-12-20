@@ -18,7 +18,7 @@ knob-only display and the 2.1" 480×480 round knob+touch display ([issue #1](htt
 - **Screens:** Home (SoC ring + limit marker, mode, charge power), mode picker (Off / Smart / Smart 1× /
   Smart ∞ / Fast), SoC limit editor, energy flow (solar / battery / grid / car), charging plan (departure,
   target, charging window, grid price).
-- **Prototype:** v5 — [1.28" knob-only](https://oth-codie-mastra-factory.github.io/evcc-knob-display-concept/prototypes/1/) ·
+- **Prototype:** v6 — [1.28" knob-only](https://oth-codie-mastra-factory.github.io/evcc-knob-display-concept/prototypes/1/) ·
   [2.1" knob+touch](https://oth-codie-mastra-factory.github.io/evcc-knob-display-concept/prototypes/1-touch/).
 - **Spec:** not written yet.
 - **Open decisions:** [D-001](DECISIONS.md) (LVGL vs. LovyanGFX for the real firmware).

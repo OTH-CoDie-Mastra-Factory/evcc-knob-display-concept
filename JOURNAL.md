@@ -18,6 +18,25 @@ Entry format:
 
 ---
 
+## 2026-12-20 · #1 UI Prototype for a knob display to control an ev chargepoint which is managed by cvcc · Round 6: Feedback
+- Feedback received on v5 (positive overall — "Really cool"): three remaining items — the
+  "connect a car to plan charging" text overlapped the ring on the not-connected/no-plan state;
+  the default boot screen should be Energy flow, not Home; add grid/home/car/battery icons
+  matching evcc.io style; translate the whole UI to German matching demo.evcc.io terminology
+  (German-only, no toggle).
+- Changes: `plan_target_lbl` now wraps/center-aligns within a fixed width so the longer German
+  fallback text stays off the ring; `ui_init()`/`proto_set_state()` now enter Energy flow first
+  (Home still reachable via the normal cycle); Energy flow rows got
+  `LV_SYMBOL_CHARGE`/`HOME`/`DRIVE`/`BATTERY_FULL` icon prefixes — all four codepoints verified
+  present in the compiled Montserrat font's cmap before using them, to avoid repeating the earlier
+  missing-glyph-box bug; full German translation (mode names, Home/Limit/Plan/Energy text) using
+  ASCII-only spellings since the built-in fonts don't cover umlauts/ß.
+- Decisions: none new, D-001 (LVGL vs LovyanGFX) stays open, deferred to spec phase.
+- Prototype: [1.28" knob-only](https://oth-codie-mastra-factory.github.io/evcc-knob-display-concept/prototypes/1/) ·
+  [2.1" knob+touch](https://oth-codie-mastra-factory.github.io/evcc-knob-display-concept/prototypes/1-touch/) (v6)
+
+---
+
 ## 2026-12-20 · #1 UI Prototype for a knob display to control an ev chargepoint which is managed by cvcc · Round 5: Feedback
 - Feedback received (live-testing after v4 went out): a "WTF" reaction and screenshot showing the blue
   dot and 3-dot indicator row still present — traced to a stale browser cache, confirmed resolved once

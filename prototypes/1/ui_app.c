@@ -1,8 +1,11 @@
 /* evcc knob remote (issue #1): Home / mode picker / SoC limit editor / energy flow / plan,
  * for both the 1.28" knob-only device (PROTO_TOUCH=0) and the 2.1" knob+touch device
  * (PROTO_TOUCH=1), following the andig/evcc-knob concept. Mock data only, no network I/O.
+ * UI strings are German (demo.evcc.io terminology), ASCII-only (no umlauts/eszett - the
+ * built-in LVGL Montserrat fonts only cover Latin + icon glyphs, not Latin-1 supplement).
  *
  * Knob model (both devices):
+ *  - Energy flow is the first screen shown on boot; Home remains reachable via the cycle below.
  *  - Home: rotate opens the mode picker and previews the next/previous mode; press confirms.
  *  - Home: a press under 1s (no mode pick pending) cycles Home -> Energy flow -> Plan -> Home;
  *    a press held longer opens the SoC limit editor. (Open question for feedback: the brief's
@@ -57,7 +60,7 @@ typedef struct {
 static app_state_t S;
 
 static const char *const LOADPOINT_NAME = "Garage";
-static const char *const MODE_NAMES[5] = { "Off", "Smart", "Smart 1x", "Smart max", "Fast" };
+static const char *const MODE_NAMES[5] = { "Aus", "Smart", "Min+Solar", "Smart max", "Schnell" };
 static const uint32_t MODE_COLORS[5] = { 0x6b7280, 0x35c46a, 0x35c46a, 0x35c46a, 0xff8a3a };
 
 static void load_scenario(int idx)
@@ -298,21 +301,21 @@ static void refresh_home(void)
         draw_dash_ring(home_ring_layer, 0.0f, lit_color, 0x232a30, RING_WIDTH, LV_OPA_COVER);
     }
 
-    const char *vehicle = S.vehicle ? S.vehicle : "No vehicle";
+    const char *vehicle = S.vehicle ? S.vehicle : "Kein Fahrzeug";
     if (!S.connected) {
         lv_label_set_text(home_center_lbl, "--");
-        lv_label_set_text(home_sub_lbl, "Not connected");
+        lv_label_set_text(home_sub_lbl, "Nicht verbunden");
     } else if (S.charging) {
         char kw[16]; fmt_kw(kw, sizeof kw, S.car_kw, false);
         lv_label_set_text_fmt(home_center_lbl, "%s kW", kw);
-        if (S.soc_known) lv_label_set_text_fmt(home_sub_lbl, "%s - %d%%\nlimit %d%%", vehicle, S.soc, S.limit_pct);
-        else lv_label_set_text_fmt(home_sub_lbl, "%s\nlimit %d kWh", vehicle, S.limit_kwh);
+        if (S.soc_known) lv_label_set_text_fmt(home_sub_lbl, "%s - %d %%\nLimit %d %%", vehicle, S.soc, S.limit_pct);
+        else lv_label_set_text_fmt(home_sub_lbl, "%s\nLimit %d kWh", vehicle, S.limit_kwh);
     } else if (!S.soc_known) {
         lv_label_set_text(home_center_lbl, "--");
-        lv_label_set_text_fmt(home_sub_lbl, "%s\nlimit %d kWh", vehicle, S.limit_kwh);
+        lv_label_set_text_fmt(home_sub_lbl, "%s\nLimit %d kWh", vehicle, S.limit_kwh);
     } else {
-        lv_label_set_text_fmt(home_center_lbl, "%d%%", S.soc);
-        lv_label_set_text_fmt(home_sub_lbl, "%s\nlimit %d%%", vehicle, S.limit_pct);
+        lv_label_set_text_fmt(home_center_lbl, "%d %%", S.soc);
+        lv_label_set_text_fmt(home_sub_lbl, "%s\nLimit %d %%", vehicle, S.limit_pct);
     }
 
     lv_label_set_text(home_mode_lbl, MODE_NAMES[S.mode]);
@@ -475,7 +478,7 @@ static lv_obj_t *build_mode(void)
     draw_dash_ring(mode_ring_layer, 0.0f, 0x35c46a, 0x232a30, RING_WIDTH, LV_OPA_COVER);
 
     lv_obj_t *title = lv_label_create(s);
-    lv_label_set_text(title, "Mode");
+    lv_label_set_text(title, "Modus");
     lv_obj_set_style_text_font(title, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(title, lv_color_hex(0x9aa5ae), 0);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, SZ / 6);
@@ -536,13 +539,13 @@ static void render_limit_preview(void)
     if (S.soc_known) {
         lv_arc_set_range(limit_arc, 0, 100);
         lv_arc_set_value(limit_arc, limit_preview);
-        lv_label_set_text_fmt(limit_value_lbl, "%d%%", limit_preview);
-        lv_label_set_text(limit_caption_lbl, "charge limit");
+        lv_label_set_text_fmt(limit_value_lbl, "%d %%", limit_preview);
+        lv_label_set_text(limit_caption_lbl, "Ladelimit");
     } else {
         lv_arc_set_range(limit_arc, 0, 60);
         lv_arc_set_value(limit_arc, limit_preview);
         lv_label_set_text_fmt(limit_value_lbl, "%d kWh", limit_preview);
-        lv_label_set_text(limit_caption_lbl, "charge target");
+        lv_label_set_text(limit_caption_lbl, "Ladeziel");
     }
 }
 
@@ -663,24 +666,24 @@ static void refresh_energy(void)
 
     char kw[16];
     fmt_kw(kw, sizeof kw, S.pv_kw, false);
-    lv_label_set_text_fmt(energy_headline_lbl, "%s kW solar", kw);
+    lv_label_set_text_fmt(energy_headline_lbl, "%s kW Sonne", kw);
 
     fmt_kw(kw, sizeof kw, S.grid_kw, false);
     lv_label_set_text_fmt(energy_rows[0], "%s kW", kw);
     fmt_kw(kw, sizeof kw, S.home_kw, false);
     lv_label_set_text_fmt(energy_rows[1], "%s kW", kw);
     if (S.connected) {
-        lv_label_set_text(energy_row_names[2], S.vehicle ? S.vehicle : "Car");
+        lv_label_set_text_fmt(energy_row_names[2], LV_SYMBOL_DRIVE " %s", S.vehicle ? S.vehicle : "Auto");
         fmt_kw(kw, sizeof kw, S.car_kw, false);
         lv_label_set_text_fmt(energy_rows[2], "%s kW", kw);
     } else {
-        lv_label_set_text(energy_row_names[2], "Car");
+        lv_label_set_text(energy_row_names[2], LV_SYMBOL_DRIVE " Auto");
         lv_label_set_text(energy_rows[2], "--");
     }
     fmt_kw(kw, sizeof kw, -S.batt_kw, true); /* stored: negative = charging; show + = discharging */
     lv_label_set_text_fmt(energy_rows[3], "%s kW", kw);
 
-    lv_label_set_text_fmt(energy_caption_lbl, "Battery %d%%", S.batt_soc);
+    lv_label_set_text_fmt(energy_caption_lbl, "Batterie %d %%", S.batt_soc);
 }
 
 static lv_obj_t *build_energy(void)
@@ -707,7 +710,9 @@ static lv_obj_t *build_energy(void)
     lv_obj_align(col, LV_ALIGN_CENTER, 0, SZ / 22);
     lv_obj_set_flex_flow(col, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(col, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER);
-    static const char *names[4] = { "Grid", "Home", "Car", "Battery" };
+    static const char *names[4] = {
+        LV_SYMBOL_CHARGE " Netz", LV_SYMBOL_HOME " Zuhause", LV_SYMBOL_DRIVE " Auto", LV_SYMBOL_BATTERY_FULL " Batterie"
+    };
     for (int i = 0; i < 4; i++) energy_rows[i] = build_flow_row(col, names[i], &energy_row_names[i]);
 
     energy_caption_lbl = lv_label_create(s);
@@ -754,14 +759,14 @@ static void refresh_plan(void)
     if (S.has_plan) ring_dot_marker(plan_ring_layer, PLAN_NOW_HOUR / 24.0f, 0xffffff);
 
     if (!S.connected) {
-        lv_label_set_text(plan_title_lbl, "No plan");
-        lv_label_set_text(plan_target_lbl, "connect a car to plan charging");
+        lv_label_set_text(plan_title_lbl, "Kein Plan");
+        lv_label_set_text(plan_target_lbl, "Auto zum Planen anschliessen");
         lv_label_set_text(plan_window_lbl, "");
     } else {
-        lv_label_set_text_fmt(plan_title_lbl, "departs %s", S.departure);
-        if (S.soc_known) lv_label_set_text_fmt(plan_target_lbl, "target %d%%", S.target_pct);
-        else lv_label_set_text_fmt(plan_target_lbl, "target %d kWh", S.target_kwh);
-        lv_label_set_text_fmt(plan_window_lbl, "window %s", S.window);
+        lv_label_set_text_fmt(plan_title_lbl, "Abfahrt %s", S.departure);
+        if (S.soc_known) lv_label_set_text_fmt(plan_target_lbl, "Ziel %d %%", S.target_pct);
+        else lv_label_set_text_fmt(plan_target_lbl, "Ziel %d kWh", S.target_kwh);
+        lv_label_set_text_fmt(plan_window_lbl, "Zeitfenster %s", S.window);
     }
     lv_obj_set_style_text_opa(plan_title_lbl, S.error ? LV_OPA_50 : LV_OPA_COVER, 0);
     lv_obj_set_style_text_opa(plan_target_lbl, S.error ? LV_OPA_50 : LV_OPA_COVER, 0);
@@ -787,6 +792,9 @@ static lv_obj_t *build_plan(void)
     plan_target_lbl = lv_label_create(s);
     lv_obj_set_style_text_font(plan_target_lbl, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(plan_target_lbl, lv_color_hex(0xb7c0c8), 0);
+    lv_obj_set_width(plan_target_lbl, SZ / 2);
+    lv_label_set_long_mode(plan_target_lbl, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_align(plan_target_lbl, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align_to(plan_target_lbl, plan_title_lbl, LV_ALIGN_OUT_BOTTOM_MID, 0, 8);
 
     plan_window_lbl = lv_label_create(s);
@@ -823,7 +831,7 @@ void ui_init(void)
     scr_energy = build_energy();
     scr_plan = build_plan();
 
-    enter_home();
+    enter_energy();
 }
 
 static const char *const STATE_NAMES[] = {
@@ -839,5 +847,5 @@ const char *proto_state_name(int i)
 void proto_set_state(int state)
 {
     load_scenario(state);
-    enter_home();
+    enter_energy();
 }
