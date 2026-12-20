@@ -18,6 +18,20 @@ Entry format:
 
 ---
 
+## 2026-12-20 · #1 UI Prototype for a knob display to control an ev chargepoint which is managed by cvcc · Round 8: Feedback
+- Feedback received on v7 (screenshot): Energy flow's bigger headline/rows (from v7's font bump)
+  now overlapped each other, and the row layout had oversized gaps. Explicit ask: "always check
+  for overlap."
+- Changes: replaced Energy flow's flex auto-spacing column with an explicit computed stack
+  (headline/rows/caption placed at running offsets sized to fit the ring's safe inner radius) →
+  audited all 5 screens for overlap with pixel math: Home's v7-enlarged mode chip was shrunk back
+  to stay clear of the ring; Mode's long names ("Min+Solar", "Smart max", "Schnell") now shrink to
+  28pt instead of overflowing at 48pt; Limit checked clean, no change; Plan's title reverted from
+  28pt to 20pt since "Abfahrt HH:MM" overflowed the safe width at the larger size.
+- Decisions: none new; D-001 (LVGL vs. LovyanGFX) still open, deferred to spec phase.
+- Prototype: [1.28" knob-only](https://oth-codie-mastra-factory.github.io/evcc-knob-display-concept/prototypes/1/) ·
+  [2.1" knob+touch](https://oth-codie-mastra-factory.github.io/evcc-knob-display-concept/prototypes/1-touch/) (v8)
+
 ## 2026-12-20 · #1 UI Prototype for a knob display to control an ev chargepoint which is managed by cvcc · Round 7: Feedback
 - Feedback received on v6 (prototype loaded correctly, German text confirmed): "Bigger fonts and
   icons (everywhere) less spacing."

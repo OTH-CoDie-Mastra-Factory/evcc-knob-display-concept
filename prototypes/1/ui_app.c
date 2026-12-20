@@ -355,8 +355,10 @@ static lv_obj_t *build_home(void)
     lv_obj_align_to(home_sub_lbl, home_center_lbl, LV_ALIGN_OUT_BOTTOM_MID, 0, 4);
 
     home_mode_chip = lv_button_create(s);
-    lv_obj_set_size(home_mode_chip, SZ / 2, SZ / 9);
-    lv_obj_align_to(home_mode_chip, home_sub_lbl, LV_ALIGN_OUT_BOTTOM_MID, 0, SZ / 18);
+    /* Sized/gapped to stay clear of the ring: see the Home-screen pixel check
+     * in the v8 journal entry (chip chord at this radius is ~100px). */
+    lv_obj_set_size(home_mode_chip, SZ * 2 / 5, SZ / 10);
+    lv_obj_align_to(home_mode_chip, home_sub_lbl, LV_ALIGN_OUT_BOTTOM_MID, 0, SZ / 45);
     lv_obj_set_style_radius(home_mode_chip, LV_RADIUS_CIRCLE, 0);
     home_mode_lbl = lv_label_create(home_mode_chip);
     lv_obj_set_style_text_font(home_mode_lbl, &lv_font_montserrat_14, 0);
@@ -417,6 +419,12 @@ static void render_mode_preview(void)
     lv_label_set_text(mode_cur_lbl, cur_buf);
     lv_label_set_text(mode_next_lbl, MODE_NAMES[next]);
     lv_obj_set_style_text_color(mode_cur_lbl, lv_color_hex(MODE_COLORS[mode_preview]), 0);
+    /* "Min+Solar"/"Smart max"/"Schnell" are too wide for the ring at 48pt on
+     * the 1.28" display (would overflow past the safe circle); drop to 28pt
+     * for names longer than 6 chars instead of overlapping the ring. */
+    const lv_font_t *cur_font = strlen(MODE_NAMES[mode_preview]) > 6
+        ? &lv_font_montserrat_28 : &lv_font_montserrat_48;
+    lv_obj_set_style_text_font(mode_cur_lbl, cur_font, 0);
 }
 
 static void confirm_mode(int idx)
@@ -642,11 +650,19 @@ static lv_obj_t *energy_headline_lbl, *energy_caption_lbl;
 static lv_obj_t *energy_rows[4];
 static lv_obj_t *energy_row_names[4];
 
+/* Stack is placed by explicit running offsets (not flex auto-spacing) so we
+ * can verify by hand that headline -> rows -> caption never overlap and
+ * never leave oversized gaps: see refresh_energy()/build_energy() below. */
+#define ENERGY_HEAD_Y   (SZ / 6)
+#define ENERGY_GAP      (SZ / 80 > 2 ? SZ / 80 : 2)
+#define ENERGY_ROW_H    (SZ / 10)
+#define ENERGY_COL_H    (4 * ENERGY_ROW_H + 3 * ENERGY_GAP)
+
 static lv_obj_t *build_flow_row(lv_obj_t *parent, const char *name, lv_obj_t **name_lbl_out)
 {
     lv_obj_t *row = lv_obj_create(parent);
     lv_obj_remove_style_all(row);
-    lv_obj_set_size(row, SZ / 2, SZ / 9);
+    lv_obj_set_size(row, SZ / 2, ENERGY_ROW_H);
     lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(row, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_t *lbl = lv_label_create(row);
@@ -706,14 +722,19 @@ static lv_obj_t *build_energy(void)
     energy_headline_lbl = lv_label_create(s);
     lv_obj_set_style_text_font(energy_headline_lbl, &lv_font_montserrat_28, 0);
     lv_obj_set_style_text_color(energy_headline_lbl, lv_color_hex(0x35c46a), 0);
-    lv_obj_align(energy_headline_lbl, LV_ALIGN_TOP_MID, 0, SZ / 3);
+    lv_obj_align(energy_headline_lbl, LV_ALIGN_TOP_MID, 0, ENERGY_HEAD_Y);
+    /* Headline is one line of montserrat_28 (~33px); the row column starts
+     * right below it with a small fixed gap, not an auto-stretched flex box,
+     * so it cannot drift up into the headline. */
+    int col_y = ENERGY_HEAD_Y + 33 + ENERGY_GAP;
 
     lv_obj_t *col = lv_obj_create(s);
     lv_obj_remove_style_all(col);
-    lv_obj_set_size(col, SZ / 2, SZ * 7 / 20);
-    lv_obj_align(col, LV_ALIGN_CENTER, 0, SZ / 22);
+    lv_obj_set_size(col, SZ / 2, ENERGY_COL_H);
+    lv_obj_align(col, LV_ALIGN_TOP_MID, 0, col_y);
     lv_obj_set_flex_flow(col, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_align(col, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_flex_align(col, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_row(col, ENERGY_GAP, 0);
     static const char *names[4] = {
         LV_SYMBOL_CHARGE " Netz", LV_SYMBOL_HOME " Zuhause", LV_SYMBOL_DRIVE " Auto", LV_SYMBOL_BATTERY_FULL " Batterie"
     };
@@ -722,7 +743,7 @@ static lv_obj_t *build_energy(void)
     energy_caption_lbl = lv_label_create(s);
     lv_obj_set_style_text_font(energy_caption_lbl, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(energy_caption_lbl, lv_color_hex(0x9aa5ae), 0);
-    lv_obj_align(energy_caption_lbl, LV_ALIGN_BOTTOM_MID, 0, -SZ / 5);
+    lv_obj_align(energy_caption_lbl, LV_ALIGN_TOP_MID, 0, col_y + ENERGY_COL_H + ENERGY_GAP);
 
     return s;
 }
@@ -790,7 +811,9 @@ static lv_obj_t *build_plan(void)
     lv_obj_center(plan_ring_layer);
 
     plan_title_lbl = lv_label_create(s);
-    lv_obj_set_style_text_font(plan_title_lbl, &lv_font_montserrat_28, 0);
+    /* "Abfahrt HH:MM" is long; 28pt overflows the 1.28" ring's safe width,
+     * so this one stays at the pre-v8 20pt (unlike the other headlines). */
+    lv_obj_set_style_text_font(plan_title_lbl, &lv_font_montserrat_20, 0);
     lv_obj_align(plan_title_lbl, LV_ALIGN_CENTER, 0, -SZ / 14);
 
     plan_target_lbl = lv_label_create(s);

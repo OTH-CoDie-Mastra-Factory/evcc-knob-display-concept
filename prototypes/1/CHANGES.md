@@ -1,5 +1,27 @@
 # Changes — prototypes/1 (1.28", 240×240, knob-only)
 
+## v8 (2026-12-20)
+Feedback on v7: Energy flow's bigger headline/rows (from v7's font bump) collided with each
+other, and the `LV_FLEX_ALIGN_SPACE_EVENLY` row layout produced oversized gaps between rows.
+User also asked to "always check for overlap" going forward.
+
+- **Energy flow overlap fixed:** replaced the flex auto-spacing column with an explicit
+  computed stack (`ENERGY_HEAD_Y`/`ENERGY_GAP`/`ENERGY_ROW_H`/`ENERGY_COL_H`), so the headline,
+  the four rows, and the caption are placed at running offsets that fit the ring's safe inner
+  radius with no overlap and no oversized gaps, on both 240px and 480px targets.
+- **Full overlap audit of all 5 screens** (pixel math against ring safe radius, since no
+  headless browser is available):
+  - Home: the v7-enlarged mode chip extended past the ring on the 240px target — shrunk and
+    moved closer to the subtitle.
+  - Mode: long mode names ("Min+Solar", "Smart max", "Schnell") at the v7 48pt size could
+    overflow the display width — now shrink to 28pt for names longer than 6 characters, keeping
+    48pt for short ones ("Aus", "Smart").
+  - Limit: checked, already fits — no change.
+  - Plan: the v7 28pt title ("Abfahrt HH:MM") overflowed the ring's safe width — reverted to
+    20pt for this one headline.
+- Not verified in a real browser this round; checked via code review, clean rebuild (zero
+  warnings), and a local HTTP smoke test only.
+
 ## v7 (2026-12-20)
 Feedback on v6: "Bigger fonts and icons (everywhere), less spacing."
 

@@ -1,5 +1,10 @@
 # Changes — prototypes/1-touch (2.1", 480×480, knob + touch)
 
+## v8 (2026-12-20)
+Same fixes as [prototypes/1 v8](../1/CHANGES.md) (shared `ui_app.c` and `proto.c`): Energy flow
+overlap fix via computed stack layout, and a full overlap audit across all 5 screens (Home mode
+chip, Mode long-name font shrink, Plan title font revert). Touch tap handlers are unaffected.
+
 ## v7 (2026-12-20)
 Same fixes as [prototypes/1 v7](../1/CHANGES.md) (shared `ui_app.c` and `proto.c`): bigger fonts
 on all screens, more icons (Home house/car, Mode/Limit/Plan charge-bolt), and tighter spacing
