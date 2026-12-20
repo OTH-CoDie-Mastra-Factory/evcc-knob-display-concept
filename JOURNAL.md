@@ -18,6 +18,21 @@ Entry format:
 
 ---
 
+## 2026-12-20 · #1 UI Prototype for a knob display to control an ev chargepoint which is managed by cvcc · Round 9: Feedback
+- Feedback received on v8: the Energy flow headline ("X.X kW Sonne") still ran into the ring
+  edge, and the gaps between the four rows still looked huge.
+- Changes: v8's width fix only covered the four rows, not the headline itself — split the
+  headline into two separate, width- and center-constrained lines ("X.X kW" + "Sonne" below it)
+  so it can't overflow regardless of the number's length. Found the real cause of the oversized
+  gaps: `ENERGY_ROW_H`/`ENERGY_GAP` were sized as a fraction of the screen's pixel size (`SZ`),
+  but the row text is a fixed point size on both displays — on the 480px touch target each row
+  reserved roughly double the space its text needed. Switched both to fixed absolute pixel sizes
+  matching the text's real line height, while still centering the whole stack's *position* using
+  `SZ` so it adapts to each screen.
+- Decisions: none new; D-001 (LVGL vs. LovyanGFX) still open, deferred to spec phase.
+- Prototype: [1.28" knob-only](https://oth-codie-mastra-factory.github.io/evcc-knob-display-concept/prototypes/1/) ·
+  [2.1" knob+touch](https://oth-codie-mastra-factory.github.io/evcc-knob-display-concept/prototypes/1-touch/) (v9)
+
 ## 2026-12-20 · #1 UI Prototype for a knob display to control an ev chargepoint which is managed by cvcc · Round 8: Feedback
 - Feedback received on v7 (screenshot): Energy flow's bigger headline/rows (from v7's font bump)
   now overlapped each other, and the row layout had oversized gaps. Explicit ask: "always check

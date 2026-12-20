@@ -1,5 +1,12 @@
 # Changes — prototypes/1-touch (2.1", 480×480, knob + touch)
 
+## v9 (2026-12-20)
+Same fixes as [prototypes/1 v9](../1/CHANGES.md) (shared `ui_app.c` and `proto.c`): Energy flow
+headline split into two width-constrained lines so it can't overlap the ring, and the row
+height/gap switched from SZ-proportional to fixed pixel sizes — this is the fix that mattered
+most on this 480px target, since that's where the oversized gaps were most visible. Touch tap
+handlers are unaffected.
+
 ## v8 (2026-12-20)
 Same fixes as [prototypes/1 v8](../1/CHANGES.md) (shared `ui_app.c` and `proto.c`): Energy flow
 overlap fix via computed stack layout, and a full overlap audit across all 5 screens (Home mode

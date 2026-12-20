@@ -646,17 +646,28 @@ static void enter_limit(void)
 /* ---------------------------------------------------------------------- */
 
 static lv_obj_t *energy_hotspot, *energy_ring_layer;
-static lv_obj_t *energy_headline_lbl, *energy_caption_lbl;
+static lv_obj_t *energy_headline_lbl, *energy_word_lbl, *energy_caption_lbl;
 static lv_obj_t *energy_rows[4];
 static lv_obj_t *energy_row_names[4];
 
-/* Stack is placed by explicit running offsets (not flex auto-spacing) so we
- * can verify by hand that headline -> rows -> caption never overlap and
- * never leave oversized gaps: see refresh_energy()/build_energy() below. */
-#define ENERGY_HEAD_Y   (SZ / 6)
-#define ENERGY_GAP      (SZ / 80 > 2 ? SZ / 80 : 2)
-#define ENERGY_ROW_H    (SZ / 10)
+/* All stack sizes below are FIXED pixel heights, not SZ-proportional: the
+ * row/label text itself is drawn at a fixed point size on both displays, so
+ * sizing the boxes around it as a fraction of SZ (the old approach) made
+ * them much taller than the text on the larger 480px display, leaving huge
+ * empty gaps between rows. Only the stack's *position* is centered using SZ
+ * so it still sits mid-ring on both display sizes.
+ * "X.X kW" and "Sonne" are two separate lines (not one "X.X kW Sonne"
+ * label) and width-constrained + center-aligned so the text can never run
+ * into the ring, however long the formatted number gets. */
+#define ENERGY_HEAD_H   33   /* montserrat_28 "X.X kW" line */
+#define ENERGY_WORD_H   17   /* montserrat_14 "Sonne" line */
+#define ENERGY_CAP_H    17   /* montserrat_14 caption line */
+#define ENERGY_GAP      3
+#define ENERGY_ROW_H    24
 #define ENERGY_COL_H    (4 * ENERGY_ROW_H + 3 * ENERGY_GAP)
+#define ENERGY_STACK_H  (ENERGY_HEAD_H + ENERGY_GAP + ENERGY_WORD_H + ENERGY_GAP + \
+                          ENERGY_COL_H + ENERGY_GAP + ENERGY_CAP_H)
+#define ENERGY_HEAD_Y   (SZ / 2 - ENERGY_STACK_H / 2)
 
 static lv_obj_t *build_flow_row(lv_obj_t *parent, const char *name, lv_obj_t **name_lbl_out)
 {
@@ -686,7 +697,7 @@ static void refresh_energy(void)
 
     char kw[16];
     fmt_kw(kw, sizeof kw, S.pv_kw, false);
-    lv_label_set_text_fmt(energy_headline_lbl, "%s kW Sonne", kw);
+    lv_label_set_text_fmt(energy_headline_lbl, "%s kW", kw);
 
     fmt_kw(kw, sizeof kw, S.grid_kw, false);
     lv_label_set_text_fmt(energy_rows[0], "%s kW", kw);
@@ -722,11 +733,20 @@ static lv_obj_t *build_energy(void)
     energy_headline_lbl = lv_label_create(s);
     lv_obj_set_style_text_font(energy_headline_lbl, &lv_font_montserrat_28, 0);
     lv_obj_set_style_text_color(energy_headline_lbl, lv_color_hex(0x35c46a), 0);
+    lv_obj_set_width(energy_headline_lbl, SZ / 2);
+    lv_obj_set_style_text_align(energy_headline_lbl, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(energy_headline_lbl, LV_ALIGN_TOP_MID, 0, ENERGY_HEAD_Y);
-    /* Headline is one line of montserrat_28 (~33px); the row column starts
-     * right below it with a small fixed gap, not an auto-stretched flex box,
-     * so it cannot drift up into the headline. */
-    int col_y = ENERGY_HEAD_Y + 33 + ENERGY_GAP;
+
+    energy_word_lbl = lv_label_create(s);
+    lv_obj_set_style_text_font(energy_word_lbl, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_color(energy_word_lbl, lv_color_hex(0x9aa5ae), 0);
+    lv_obj_set_width(energy_word_lbl, SZ / 2);
+    lv_obj_set_style_text_align(energy_word_lbl, LV_TEXT_ALIGN_CENTER, 0);
+    lv_label_set_text(energy_word_lbl, "Sonne");
+    int word_y = ENERGY_HEAD_Y + ENERGY_HEAD_H + ENERGY_GAP;
+    lv_obj_align(energy_word_lbl, LV_ALIGN_TOP_MID, 0, word_y);
+
+    int col_y = word_y + ENERGY_WORD_H + ENERGY_GAP;
 
     lv_obj_t *col = lv_obj_create(s);
     lv_obj_remove_style_all(col);

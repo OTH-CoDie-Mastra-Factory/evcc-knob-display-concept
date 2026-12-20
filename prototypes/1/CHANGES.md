@@ -1,5 +1,22 @@
 # Changes — prototypes/1 (1.28", 240×240, knob-only)
 
+## v9 (2026-12-20)
+Feedback on v8: Energy flow's headline ("X.X kW Sonne") still ran into the ring, and the
+line spacing between rows still looked huge.
+
+- **Headline no longer overlaps the ring:** v8 only width-constrained the four rows, not the
+  headline label itself, which was a single unconstrained "X.X kW Sonne" line that could run
+  wider than the safe chord near the top of the ring. Split it into two separate, width- and
+  center-constrained lines — a big "X.X kW" line and a smaller "Sonne" line below it — so it
+  can never run past the ring regardless of the formatted value's length.
+- **Found and fixed the real cause of the oversized row gaps:** `ENERGY_ROW_H`/`ENERGY_GAP`
+  were sized as a *fraction of SZ* (the screen's pixel size), but the row text itself is drawn
+  at a *fixed* point size on both displays. On the 480px touch target this meant each row
+  reserved roughly double the vertical space its text actually needed. Row height and gaps are
+  now fixed absolute pixel sizes (matching the text's real line height) instead of scaling with
+  the screen, on both 240px and 480px targets. The whole stack is still centered using `SZ` so
+  its *position* adapts to each screen even though its *size* no longer does.
+
 ## v8 (2026-12-20)
 Feedback on v7: Energy flow's bigger headline/rows (from v7's font bump) collided with each
 other, and the `LV_FLEX_ALIGN_SPACE_EVENLY` row layout produced oversized gaps between rows.
