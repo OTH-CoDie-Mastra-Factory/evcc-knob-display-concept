@@ -18,6 +18,31 @@ Entry format:
 
 ---
 
+## 2026-12-20 · #1 UI Prototype for a knob display to control an ev chargepoint which is managed by cvcc · Round 3: Feedback
+- Feedback received: "This does not make sense and does not match andig's version: What is the white
+  portion of the arc? Why a blue dot on the left? Smart button is blue and overlaps the circle. 7.4 kw is
+  too small. Also andig has a segmented arc ... You really need to match this design exactly!!"
+  (https://github.com/OTH-CoDie-Mastra-Factory/evcc-knob-display-concept/issues/1#issuecomment-7884769934)
+  — card was briefly moved to Test, then back to Prototype once this round could start; user confirmed in
+  the meantime that knob press-cycling stays on the 1.28" device and swipe applies only to the 2.1" touch
+  device.
+- Changes:
+  - "blue dot on the left" → root cause was rounded arc end-caps left over from solid-arc segments;
+    disabled rounded caps everywhere and switched Home/Energy/Plan rings to a shared dashed/segmented tick
+    style (`draw_dash_ring()`), matching the reference's look.
+  - "white portion of the arc" / limit marker → replaced with a small hollow white dot positioned by trig
+    on the ring (`ring_dot_marker()`).
+  - "Smart button is blue and overlaps the circle" → shrunk the mode chip to ~1/3 ring width and moved it
+    below the subtitle line, clear of the ring.
+  - "7.4 kw is too small" → removed the separate small power label; the power/SoC reading is now the
+    single large 48pt headline.
+  - "segmented arc ... match this design exactly" → also applied the dashed-tick ring to Energy flow and
+    Plan; Plan now draws 24 individual hourly segments with small gaps plus a "now" marker dot, instead of
+    one continuous arc.
+- Decisions: none new (D-001 LVGL-vs-LovyanGFX stays open, deferred to spec phase).
+- Prototype: `prototypes/1` and `prototypes/1-touch`, v3. See `prototypes/1/CHANGES.md` and
+  `prototypes/1-touch/CHANGES.md` for details.
+
 ## 2026-12-19 · #1 UI Prototype for a knob display to control an ev chargepoint which is managed by cvcc · Round 2: Feedback
 - Feedback received: "[energy] no too cluttered! Goes for both designs! ... Needs to be identical! An use
   real fake values not f Kw" (https://github.com/OTH-CoDie-Mastra-Factory/evcc-knob-display-concept/issues/1#issuecomment-7869535683)

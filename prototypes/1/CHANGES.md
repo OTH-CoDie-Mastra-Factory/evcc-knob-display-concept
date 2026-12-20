@@ -40,3 +40,28 @@ Energy flow was too cluttered and labels showed a literal `f` instead of numbers
   ring-share fields.
 - Applies to both this build and `prototypes/1-touch` (shared `ui_app.c`).
 
+## v3 (2026-12-20)
+Addresses [detailed feedback on v2](https://github.com/OTH-CoDie-Mastra-Factory/evcc-knob-display-concept/issues/1#issuecomment-7884769934):
+the Home screen didn't match [andig/evcc-knob](https://github.com/andig/evcc-knob)'s design — unclear white
+arc portion, an unexplained blue dot, the mode button overlapping the ring, and a too-small power reading.
+
+- **Ring style matched to the reference:** rings on Home, Energy flow, and Plan now use a shared
+  dashed/segmented tick style (`draw_dash_ring()`), not solid arcs — lit ticks up to the live fraction,
+  dim ticks beyond it, square (non-rounded) ends. The stray "blue dot" bug was rounded arc end-caps left
+  over from the old solid-arc segments; end-caps are now disabled everywhere (`lv_obj_set_style_arc_rounded`
+  off) so no segment leaves a dot.
+- **Home screen redesign:**
+  - Charge limit marker is now a small hollow white dot positioned on the ring by trig (`ring_dot_marker()`),
+    replacing the old filled blue/white blob.
+  - Removed the separate small green power label; the charge-power reading (or SoC %, depending on state)
+    is now the single large 48pt headline — directly addresses "7.4 kW is too small".
+  - Mode chip shrunk to about a third of the ring's width and moved below the subtitle line instead of
+    spanning the bottom of the ring, so it no longer overlaps the circle.
+- **Plan ring** now draws 24 individual hourly segments with small gaps between them (instead of one
+  continuous arc), plus a small white "now" marker dot, matching the reference's segmented look.
+- **Energy flow ring** switched from the v2 solid two-tone arc to the same dashed-tick style as Home/Plan,
+  for visual consistency; the Grid/Home/Car/Battery rows and "X.X kW solar" headline are unchanged.
+- Applies to both this build and `prototypes/1-touch` (shared `ui_app.c`).
+- **Not verified in a real browser this round:** no headless-browser tool is available in this sandbox;
+  checked via code review plus a clean rebuild (no warnings) and local HTTP smoke test only.
+

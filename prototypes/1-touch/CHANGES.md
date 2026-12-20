@@ -20,3 +20,14 @@ simplified Energy flow to match andig/evcc-knob's layout (self-sufficiency ring,
 headline, Grid / Home / Car / Battery rows, Battery % caption). Shared `ui_app.c`, so the touch
 additions (ring/chip taps, page dots) are unaffected.
 
+## v3 (2026-12-20)
+Same [ring-style redesign](../1/CHANGES.md) as prototypes/1 v3: dashed/segmented ring style on
+Home / Energy flow / Plan (no more stray rounded-cap dots), hollow-dot limit marker, smaller
+non-overlapping mode chip, large single-headline reading, segmented hourly Plan ring. Shared
+`ui_app.c`, so the touch additions (ring tap, mode-chip tap, page-dot row) are unaffected.
+
+- **Known approximation:** "swipe" page navigation on this device is currently a tap-anywhere-advances
+  + page-dot-jump combo, not a literal swipe gesture. Flagged for review — call out if a real left/right
+  swipe gesture is needed instead.
+- **Not verified in a real browser this round:** same limitation as prototypes/1.
+

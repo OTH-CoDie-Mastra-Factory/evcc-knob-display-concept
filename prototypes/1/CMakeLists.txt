@@ -4,7 +4,7 @@ project(proto_1 C)
 # Elecrow 1.28" round knob display (240x240, knob-only). Shares ui_app.c with
 # prototypes/1-touch (480x480, knob + touch) via PROTO_TOUCH=0.
 set(PROTO_ISSUE 1)
-set(PROTO_VERSION "v2")
+set(PROTO_VERSION "v3")
 set(PROTO_TITLE "evcc knob remote - 1.28in (knob only)")
 set(PROTO_WIDTH 240)
 set(PROTO_HEIGHT 240)
