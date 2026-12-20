@@ -1,2 +1,5 @@
 build/
 .DS_Store
+scratch/
+build1.log
+build2.log

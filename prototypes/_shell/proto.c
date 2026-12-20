@@ -42,6 +42,13 @@ int main(void)
 
     lv_group_t *g = lv_group_create();
     lv_group_set_default(g);
+    /* Each screen has exactly one focusable hotspot (see focus_only() in the
+     * prototypes) that rotation always adjusts - there is no Tab-style
+     * navigation between widgets. Keep the group permanently in "editing"
+     * mode so the encoder (mouse wheel) forwards rotation as LV_KEY_LEFT/
+     * RIGHT to that hotspot instead of trying to move focus between group
+     * members (of which there is only ever one). */
+    lv_group_set_editing(g, true);
 
     lv_indev_t *mouse = lv_sdl_mouse_create();
     lv_indev_set_group(mouse, g);
