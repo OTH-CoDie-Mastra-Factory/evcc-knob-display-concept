@@ -18,6 +18,31 @@ Entry format:
 
 ---
 
+## 2026-12-20 · #1 UI Prototype for a knob display to control an ev chargepoint which is managed by cvcc · Round 5: Feedback
+- Feedback received (live-testing after v4 went out): a "WTF" reaction and screenshot showing the blue
+  dot and 3-dot indicator row still present — traced to a stale browser cache, confirmed resolved once
+  the person hard-refreshed. Follow-up feedback on the now-current v4: a missing-glyph box between the
+  vehicle name and SoC% ("Model Y ▯ 62%"), the mode picker's rotate gesture not working at all, a
+  remaining stray blue dot on the rings/limit handle, and fonts overlapping the ring edge on the Energy
+  flow screen. The person also asked for a different mode-picker layout: the selected mode large and
+  centered, with the previous/next modes smaller and grey above/below it (carousel), matching andig's
+  reference.
+- Changes:
+  - Missing-glyph box → replaced the UTF-8 middle-dot in the Home subtitle with a plain "-".
+  - Rotate not opening the mode picker → the shared input group never entered LVGL's "editing" mode, so
+    the mouse-wheel encoder never forwarded rotation as key events; fixed in `prototypes/_shell/proto.c`
+    by keeping the group permanently in editing mode (each screen has exactly one focusable hotspot, so
+    there is no Tab-style navigation to lose).
+  - Stray blue dot (still present after v4's arc-opacity fix) → root cause was the dash-ring segments'
+    and limit arc's `LV_PART_KNOB` *background* color/opacity, which v4 left untouched; fixed by also
+    setting `bg_opa` transparent on that part.
+  - Mode picker rebuilt as a carousel (previous mode small/grey above, current large/colored center,
+    next mode small/grey below) replacing the vertical row list, with touch tap-to-select/confirm.
+  - Energy flow font/ring overlap → narrowed the Grid/Home/Car/Battery column and raised its caption so
+    neither crosses the ring's safe inner circle, on both screen sizes.
+- Decisions: none new; D-001 (LVGL vs LovyanGFX for firmware) stays open, deferred to the spec phase.
+- Prototype: `prototypes/1` and `prototypes/1-touch`, v5.
+
 ## 2026-12-20 · #1 UI Prototype for a knob display to control an ev chargepoint which is managed by cvcc · Round 4: Feedback
 - Feedback received: Energy flow still too cluttered on both designs, "f Kw" still visible; Home screen still
   shows three dots on top (one blue, two grey) plus a stray blue dot on the left; "evcc unreachable" shown at

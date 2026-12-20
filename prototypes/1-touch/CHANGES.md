@@ -1,5 +1,11 @@
 # Changes — prototypes/1-touch (2.1", 480×480, knob + touch)
 
+## v5 (2026-12-20)
+Same fixes as [prototypes/1 v5](../1/CHANGES.md) (shared `ui_app.c` and `proto.c`): stray blue dot on
+rings/limit handle, missing-glyph box in the Home subtitle, rotate-to-open-mode-picker, the mode
+picker carousel redesign, and the Energy flow font/ring overlap. Touch-specific tap handlers (ring,
+mode chip, carousel prev/next/confirm) are unaffected by these fixes.
+
 ## v1 (2026-12-19)
 First click prototype for issue #1, sharing `ui_app.c` with [prototypes/1](../1/ui_app.c) via the
 `PROTO_TOUCH` compile flag. Same screens, states and brief as prototypes/1 — see

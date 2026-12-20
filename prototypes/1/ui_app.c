@@ -180,6 +180,10 @@ static lv_obj_t *ring_segment(lv_obj_t *parent, float from_frac, float to_frac, 
     lv_obj_set_style_arc_opa(a, opa, LV_PART_MAIN);
     lv_obj_set_style_arc_rounded(a, false, LV_PART_MAIN);
     lv_obj_set_style_arc_opa(a, LV_OPA_TRANSP, LV_PART_INDICATOR);
+    /* The knob is a filled circle drawn via bg_opa/bg_color (not an arc
+     * stroke), defaulting to the theme's accent color - hiding only arc_opa
+     * above left a small solid dot visible at each segment's start angle. */
+    lv_obj_set_style_bg_opa(a, LV_OPA_TRANSP, LV_PART_KNOB);
     lv_obj_set_style_arc_opa(a, LV_OPA_TRANSP, LV_PART_KNOB);
     return a;
 }
@@ -301,7 +305,7 @@ static void refresh_home(void)
     } else if (S.charging) {
         char kw[16]; fmt_kw(kw, sizeof kw, S.car_kw, false);
         lv_label_set_text_fmt(home_center_lbl, "%s kW", kw);
-        if (S.soc_known) lv_label_set_text_fmt(home_sub_lbl, "%s \xc2\xb7 %d%%\nlimit %d%%", vehicle, S.soc, S.limit_pct);
+        if (S.soc_known) lv_label_set_text_fmt(home_sub_lbl, "%s - %d%%\nlimit %d%%", vehicle, S.soc, S.limit_pct);
         else lv_label_set_text_fmt(home_sub_lbl, "%s\nlimit %d kWh", vehicle, S.limit_kwh);
     } else if (!S.soc_known) {
         lv_label_set_text(home_center_lbl, "--");
@@ -390,21 +394,22 @@ static void enter_home(void)
 /* confirms, 3s idle auto-confirms the previewed mode.                     */
 /* ---------------------------------------------------------------------- */
 
-static lv_obj_t *mode_hotspot;
-static lv_obj_t *mode_rows[5];
-static lv_obj_t *mode_row_lbls[5];
+static lv_obj_t *mode_hotspot, *mode_ring_layer;
+static lv_obj_t *mode_prev_lbl, *mode_cur_lbl, *mode_next_lbl;
 static int mode_preview;
 static lv_timer_t *mode_idle_timer;
 static uint32_t mode_last_activity;
 
+/* Reference style: the selected mode is a single large, coloured headline;
+ * the previous/next modes show small and grey above/below it (not a list of
+ * equal-sized rows), like a one-item-visible carousel. */
 static void render_mode_preview(void)
 {
-    for (int i = 0; i < 5; i++) {
-        bool sel = (i == mode_preview);
-        lv_obj_set_style_bg_color(mode_rows[i], lv_color_hex(sel ? MODE_COLORS[i] : 0x1a2027), 0);
-        lv_obj_set_style_border_width(mode_rows[i], sel ? 2 : 0, 0);
-        lv_obj_set_style_border_color(mode_rows[i], lv_color_hex(0xffffff), 0);
-    }
+    int prev = (mode_preview + 4) % 5, next = (mode_preview + 1) % 5;
+    lv_label_set_text(mode_prev_lbl, MODE_NAMES[prev]);
+    lv_label_set_text(mode_cur_lbl, MODE_NAMES[mode_preview]);
+    lv_label_set_text(mode_next_lbl, MODE_NAMES[next]);
+    lv_obj_set_style_text_color(mode_cur_lbl, lv_color_hex(MODE_COLORS[mode_preview]), 0);
 }
 
 static void confirm_mode(int idx)
@@ -435,11 +440,23 @@ static void mode_pressed_cb(lv_event_t *e) { (void)e; mode_last_activity = lv_ti
 static void mode_released_cb(lv_event_t *e) { (void)e; confirm_mode(mode_preview); }
 
 #if PROTO_TOUCH
-static void mode_row_tap_cb(lv_event_t *e)
+static void mode_prev_tap_cb(lv_event_t *e)
 {
-    int idx = (int)(intptr_t)lv_event_get_user_data(e);
-    confirm_mode(idx);
+    (void)e;
+    mode_preview = (mode_preview + 4) % 5;
+    mode_last_activity = lv_tick_get();
+    render_mode_preview();
 }
+
+static void mode_next_tap_cb(lv_event_t *e)
+{
+    (void)e;
+    mode_preview = (mode_preview + 1) % 5;
+    mode_last_activity = lv_tick_get();
+    render_mode_preview();
+}
+
+static void mode_cur_tap_cb(lv_event_t *e) { (void)e; confirm_mode(mode_preview); }
 #endif
 
 static lv_obj_t *build_mode(void)
@@ -451,36 +468,41 @@ static lv_obj_t *build_mode(void)
     lv_obj_add_event_cb(mode_hotspot, mode_pressed_cb, LV_EVENT_PRESSED, NULL);
     lv_obj_add_event_cb(mode_hotspot, mode_released_cb, LV_EVENT_RELEASED, NULL);
 
+    mode_ring_layer = lv_obj_create(s);
+    lv_obj_remove_style_all(mode_ring_layer);
+    lv_obj_set_size(mode_ring_layer, SZ, SZ);
+    lv_obj_center(mode_ring_layer);
+    draw_dash_ring(mode_ring_layer, 0.0f, 0x35c46a, 0x232a30, RING_WIDTH, LV_OPA_COVER);
+
     lv_obj_t *title = lv_label_create(s);
     lv_label_set_text(title, "Mode");
     lv_obj_set_style_text_font(title, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(title, lv_color_hex(0x9aa5ae), 0);
-    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, SZ / 10);
+    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, SZ / 6);
 
-    lv_obj_t *col = lv_obj_create(s);
-    lv_obj_remove_style_all(col);
-    lv_obj_set_size(col, SZ * 2 / 3, SZ * 2 / 3);
-    lv_obj_center(col);
-    lv_obj_set_flex_flow(col, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_align(col, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    mode_prev_lbl = lv_label_create(s);
+    lv_obj_set_style_text_font(mode_prev_lbl, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_color(mode_prev_lbl, lv_color_hex(0x6b7680), 0);
+    lv_obj_align(mode_prev_lbl, LV_ALIGN_CENTER, 0, -SZ / 7);
 
-    for (int i = 0; i < 5; i++) {
-        lv_obj_t *row = lv_obj_create(col);
-        lv_obj_set_size(row, SZ * 3 / 5, SZ / 9);
-        lv_obj_set_style_radius(row, SZ / 18, 0);
-        lv_obj_set_style_margin_ver(row, 2, 0);
-        lv_obj_set_scrollable(row, false);
-        lv_obj_t *lbl = lv_label_create(row);
-        lv_label_set_text(lbl, MODE_NAMES[i]);
-        lv_obj_set_style_text_font(lbl, &lv_font_montserrat_14, 0);
-        lv_obj_center(lbl);
-        mode_rows[i] = row;
-        mode_row_lbls[i] = lbl;
+    mode_cur_lbl = lv_label_create(s);
+    lv_obj_set_style_text_font(mode_cur_lbl, &lv_font_montserrat_28, 0);
+    lv_obj_align(mode_cur_lbl, LV_ALIGN_CENTER, 0, 0);
+
+    mode_next_lbl = lv_label_create(s);
+    lv_obj_set_style_text_font(mode_next_lbl, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_color(mode_next_lbl, lv_color_hex(0x6b7680), 0);
+    lv_obj_align(mode_next_lbl, LV_ALIGN_CENTER, 0, SZ / 7);
+
 #if PROTO_TOUCH
-        lv_obj_set_clickable(row, true);
-        lv_obj_add_event_cb(row, mode_row_tap_cb, LV_EVENT_CLICKED, (void *)(intptr_t)i);
+    lv_obj_set_clickable(mode_prev_lbl, true);
+    lv_obj_add_event_cb(mode_prev_lbl, mode_prev_tap_cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_set_clickable(mode_next_lbl, true);
+    lv_obj_add_event_cb(mode_next_lbl, mode_next_tap_cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_set_clickable(mode_cur_lbl, true);
+    lv_obj_add_event_cb(mode_cur_lbl, mode_cur_tap_cb, LV_EVENT_CLICKED, NULL);
 #endif
-    }
+
     return s;
 }
 
@@ -576,6 +598,7 @@ static lv_obj_t *build_limit(void)
     lv_obj_set_style_arc_width(limit_arc, RING_WIDTH, LV_PART_INDICATOR);
     lv_obj_set_style_arc_color(limit_arc, lv_color_hex(0x35c46a), LV_PART_INDICATOR);
     lv_obj_set_style_arc_opa(limit_arc, LV_OPA_TRANSP, LV_PART_KNOB);
+    lv_obj_set_style_bg_opa(limit_arc, LV_OPA_TRANSP, LV_PART_KNOB);
 
     limit_value_lbl = lv_label_create(s);
     lv_obj_set_style_text_font(limit_value_lbl, &lv_font_montserrat_48, 0);
@@ -616,7 +639,7 @@ static lv_obj_t *build_flow_row(lv_obj_t *parent, const char *name, lv_obj_t **n
 {
     lv_obj_t *row = lv_obj_create(parent);
     lv_obj_remove_style_all(row);
-    lv_obj_set_size(row, SZ * 3 / 5, SZ / 11);
+    lv_obj_set_size(row, SZ / 2, SZ / 11);
     lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(row, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_t *lbl = lv_label_create(row);
@@ -676,12 +699,12 @@ static lv_obj_t *build_energy(void)
     energy_headline_lbl = lv_label_create(s);
     lv_obj_set_style_text_font(energy_headline_lbl, &lv_font_montserrat_28, 0);
     lv_obj_set_style_text_color(energy_headline_lbl, lv_color_hex(0x35c46a), 0);
-    lv_obj_align(energy_headline_lbl, LV_ALIGN_TOP_MID, 0, SZ * 3 / 10);
+    lv_obj_align(energy_headline_lbl, LV_ALIGN_TOP_MID, 0, SZ / 3);
 
     lv_obj_t *col = lv_obj_create(s);
     lv_obj_remove_style_all(col);
-    lv_obj_set_size(col, SZ * 3 / 5, SZ * 3 / 10);
-    lv_obj_align(col, LV_ALIGN_CENTER, 0, SZ / 14);
+    lv_obj_set_size(col, SZ / 2, SZ * 3 / 10);
+    lv_obj_align(col, LV_ALIGN_CENTER, 0, SZ / 22);
     lv_obj_set_flex_flow(col, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(col, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER);
     static const char *names[4] = { "Grid", "Home", "Car", "Battery" };
@@ -690,7 +713,7 @@ static lv_obj_t *build_energy(void)
     energy_caption_lbl = lv_label_create(s);
     lv_obj_set_style_text_font(energy_caption_lbl, &lv_font_montserrat_12, 0);
     lv_obj_set_style_text_color(energy_caption_lbl, lv_color_hex(0x9aa5ae), 0);
-    lv_obj_align(energy_caption_lbl, LV_ALIGN_BOTTOM_MID, 0, -SZ / 8);
+    lv_obj_align(energy_caption_lbl, LV_ALIGN_BOTTOM_MID, 0, -SZ / 4);
 
     return s;
 }

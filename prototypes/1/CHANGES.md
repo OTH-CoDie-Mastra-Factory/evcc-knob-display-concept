@@ -1,5 +1,29 @@
 # Changes — prototypes/1 (1.28", 240×240, knob-only)
 
+## v5 (2026-12-20)
+Fixes for the round of live-testing feedback on v4 (blue dot, missing glyph, rotate-to-mode, mode
+picker redesign, font/ring overlap):
+
+- **Stray blue dot, for real this time:** v4 only hid the dash-ring segments' *arc stroke* opacity
+  on `LV_PART_KNOB`; LVGL's default theme still painted that knob's *background* blue. Fixed by also
+  setting `bg_opa` transparent on `LV_PART_KNOB` for both `ring_segment()` (Home/Energy/Plan rings) and
+  the Limit screen's arc — no colored dots left at segment boundaries or the limit handle.
+- **Missing-glyph box fixed:** the Home subtitle used a UTF-8 middle-dot (`·`) between the vehicle name
+  and SoC%, which the built-in LVGL fonts don't cover and rendered as a box. Replaced with a plain `-`.
+- **Rotate-to-open-mode-picker fixed:** the mouse-wheel (standing in for the rotary encoder) sends key
+  events only in LVGL's "editing" mode, which the shared input group never entered. Fixed in
+  `prototypes/_shell/proto.c` — the group is kept permanently in editing mode since every screen has
+  exactly one focusable hotspot.
+- **Mode picker redesigned as a carousel:** replaced the vertical 5-row list with the reference's
+  layout — previous mode small/grey above center, current mode large and colored in the center, next
+  mode small/grey below; touch build can tap prev/next to change the preview and tap the current label
+  to confirm.
+- **Font/ring overlap on Energy flow fixed:** the Grid/Home/Car/Battery column and its bottom caption
+  were sized wider/lower than the ring's safe inner circle and spilled past the ring edge on both
+  screen sizes. Narrowed the row column and raised the caption so none of the text crosses the ring.
+- Not verified in a real browser this round — no headless-browser tool available; checked by code
+  review, a clean rebuild (zero warnings on both targets) and a local HTTP smoke test only.
+
 ## v1 (2026-12-19)
 First click prototype for issue #1, following the [Round 0 brief](https://github.com/OTH-CoDie-Mastra-Factory/evcc-knob-display-concept/issues/1#issuecomment-7868174428).
 
